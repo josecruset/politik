@@ -12,9 +12,17 @@ const updateInterval = 60_000;
 const $ = id => document.getElementById(id);
 const resultsFrame = $('results-frame');
 const buttons = [...document.querySelectorAll('[data-result]')];
+const seatComparison = $('sitzvergleich');
+const schedule = [...document.querySelectorAll('.election-schedule time')].map(time => ({ time, date: Date.parse(time.dateTime) }));
 const xStatus = $('x-status');
 let xFrame, xTimeout;
-let currentView = 'congreso', manualView = false, newsRequest, latestNews = '', newsStatus = '';
+let currentView = 'congreso', manualView = false, newsRequest;
+const newsSignatures = new Map();
+const municipalityPicker = $('municipality-picker');
+const municipalities = new Map([...municipalityPicker.options].filter(option => option.value).map(option => [option.value, option]));
+const favoritesKey = 'politik-29n-municipalities';
+let favoriteMunicipalities = [...municipalities.values()].filter(option => option.hasAttribute('data-default')).map(option => option.value);
+let currentMunicipality;
 
 function showResults(name) {
   if (name === currentView) return;
@@ -24,7 +32,14 @@ function showResults(name) {
   resultsFrame.src = resultsBase + path;
   $('results-direct').href = resultsFrame.src;
   for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.result === name));
+  seatComparison.hidden = name !== 'congreso';
   currentView = name;
+}
+
+function openSeatComparison() {
+  manualView = true;
+  showResults('congreso');
+  seatComparison.open = true;
 }
 
 function updateElectionPhase() {
@@ -40,17 +55,97 @@ function updateElectionPhase() {
   }
 }
 
-function setNewsStatus(message) {
-  if (message === newsStatus) return;
-  $('election-news-status').textContent = message;
-  newsStatus = message;
+function updateSchedule() {
+  const now = Date.now();
+  const next = schedule.find(event => event.date > now);
+  for (const event of schedule) {
+    if (event === next) event.time.parentElement.setAttribute('aria-current', 'time');
+    else event.time.parentElement.removeAttribute('aria-current');
+  }
+  const status = $('next-election-event');
+  status.textContent = next ? `Nächster geplanter Termin am 29. November um ${next.time.textContent.replace('ca. ', 'etwa ')} Uhr.` : 'Zeitplan vom 29. November (Madrider Zeit).';
 }
 
-function showNews(items) {
+function showMunicipality(code) {
+  currentMunicipality = code;
+  const option = municipalities.get(code);
+  const frame = $('municipality-frame');
+  $('municipality-result').hidden = !option;
+  if (option) {
+    const url = `${resultsBase}municipio/?ine=${code}&lang=de`;
+    frame.title = `${option.textContent} · Ergebnis der Parlamentswahl`;
+    if (frame.src !== url) frame.src = url;
+    $('municipality-direct').href = url;
+  } else {
+    frame.removeAttribute('src');
+  }
+  for (const button of $('municipality-favorites').children) button.setAttribute('aria-pressed', String(button.value === code));
+}
+
+function renderMunicipalityFavorites() {
+  const buttons = favoriteMunicipalities.map(code => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.value = code;
+    button.textContent = municipalities.get(code).textContent;
+    button.addEventListener('click', () => {
+      showMunicipality(code);
+      saveMunicipalityFavorites();
+    });
+    return button;
+  });
+  $('municipality-favorites').replaceChildren(...buttons);
+  for (const [code, option] of municipalities) option.disabled = favoriteMunicipalities.includes(code);
+  municipalityPicker.value = '';
+  $('municipality-add').disabled = true;
+  showMunicipality(favoriteMunicipalities.includes(currentMunicipality) ? currentMunicipality : favoriteMunicipalities[0]);
+}
+
+function saveMunicipalityFavorites() {
+  try {
+    localStorage.setItem(favoritesKey, JSON.stringify({ favorites: favoriteMunicipalities, current: currentMunicipality }));
+  } catch {
+    const status = $('municipality-status');
+    status.hidden = false;
+    status.textContent = 'Die Favoriten konnten nur für diese Sitzung gemerkt werden.';
+  }
+}
+
+try {
+  const saved = JSON.parse(localStorage.getItem(favoritesKey));
+  if (Array.isArray(saved?.favorites)) {
+    favoriteMunicipalities = [...new Set(saved.favorites.filter(code => municipalities.has(code)))];
+    currentMunicipality = saved.current;
+  }
+} catch { /* The default favorites also work without storage. */ }
+renderMunicipalityFavorites();
+municipalityPicker.addEventListener('change', () => { $('municipality-add').disabled = !municipalityPicker.value; });
+$('municipality-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const code = municipalityPicker.value;
+  if (!municipalities.has(code) || favoriteMunicipalities.includes(code)) return;
+  favoriteMunicipalities.push(code);
+  currentMunicipality = code;
+  renderMunicipalityFavorites();
+  saveMunicipalityFavorites();
+  $('municipality-favorites').querySelector('[aria-pressed="true"]')?.focus();
+});
+$('municipality-remove').addEventListener('click', () => {
+  favoriteMunicipalities = favoriteMunicipalities.filter(code => code !== currentMunicipality);
+  renderMunicipalityFavorites();
+  saveMunicipalityFavorites();
+  ($('municipality-favorites').querySelector('[aria-pressed="true"]') || municipalityPicker).focus();
+});
+
+function setNewsStatus(id, message) {
+  if ($(id).textContent !== message) $(id).textContent = message;
+}
+
+function showNews(id, items) {
   const signature = items.map(({ url, title, time }) => `${url}\t${title}\t${time}`).join('\n');
-  if (signature === latestNews) return;
-  latestNews = signature;
-  const list = $('election-news');
+  if (signature === newsSignatures.get(id)) return;
+  newsSignatures.set(id, signature);
+  const list = $(id);
   const focusedLink = list.contains(document.activeElement) ? document.activeElement.href : null;
   const replacements = items.map(item => {
     const entry = document.createElement('li');
@@ -70,7 +165,6 @@ function showNews(items) {
   });
   list.replaceChildren(...replacements);
   if (focusedLink) [...list.querySelectorAll('a')].find(link => link.href === focusedLink)?.focus({ preventScroll: true });
-  $('news-attribution').hidden = !items.some(item => item.source === 'La Moncloa');
 }
 
 async function updateNews() {
@@ -80,16 +174,26 @@ async function updateNews() {
     const response = await fetch('/api/wahlabend/news', { cache: 'no-store', signal: AbortSignal.timeout(12_000) });
     if (!response.ok) throw new Error('Nachrichtenfeed nicht erreichbar');
     const data = await response.json();
-    showNews(data.items);
+    showNews('election-news', data.items);
+    $('news-attribution').hidden = !data.items.some(item => item.source === 'La Moncloa');
+    const officialItems = data.officialItems ?? [];
+    showNews('official-news', officialItems);
+    $('official-news-attribution').hidden = !officialItems.length;
+    const officialSource = data.sources.find(source => source.name === 'La Moncloa');
+    const officialStatus = [];
+    if (!officialItems.length) officialStatus.push('Im amtlichen Feed liegen noch keine Meldungen vom Wahltag vor.');
+    if (officialSource?.stale) officialStatus.push('Abruf bei La Moncloa verzögert.');
+    setNewsStatus('official-news-status', officialStatus.join(' '));
     const last = data.sources.map(source => source.fetchedAt).filter(Boolean).sort().at(-1);
     const details = [];
     if (!data.items.length) details.push('Zurzeit keine Meldungen im Feed.');
     if (last) details.push(`Letzter Abruf ${new Date(last).toLocaleTimeString('de-DE', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' })} Uhr.`);
     const failed = data.sources.filter(source => source.stale);
     if (failed.length) details.push(`Abruf verzögert bei ${failed.map(source => source.name).join(' und ')}.`);
-    setNewsStatus(details.join(' '));
+    setNewsStatus('election-news-status', details.join(' '));
   } catch {
-    setNewsStatus('Nachrichtenfeed vorübergehend nicht erreichbar. Die Quellen sind unten verlinkt.');
+    setNewsStatus('election-news-status', 'Nachrichtenfeed vorübergehend nicht erreichbar. Die Quellen sind unten verlinkt.');
+    setNewsStatus('official-news-status', 'Der amtliche Feed ist vorübergehend nicht erreichbar.');
   } finally {
     newsRequest = false;
   }
@@ -99,6 +203,8 @@ for (const button of buttons) button.addEventListener('click', () => {
   manualView = true;
   showResults(button.dataset.result);
 });
+$('seat-comparison-link').addEventListener('click', openSeatComparison);
+if (window.location.hash === '#sitzvergleich') openSeatComparison();
 $('x-load').addEventListener('click', () => {
   clearTimeout(xTimeout);
   xFrame = document.createElement('iframe');
@@ -122,7 +228,7 @@ window.addEventListener('message', event => {
   xStatus.hidden = true;
 });
 
-function update() { updateElectionPhase(); void updateNews(); }
+function update() { updateElectionPhase(); updateSchedule(); void updateNews(); }
 update();
 setInterval(update, updateInterval);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });

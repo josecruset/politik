@@ -22,24 +22,79 @@
     <h1>Wahlabend in Spanien</h1>
     <p id="election-phase" class="subtitle">Wahlbeteiligung am Sonntag, vorläufige Ergebnisse ab 21:00 Uhr (Madrid).</p>
     <nav class="election-links" aria-label="Wahlabend">
-      <a href="#ergebnisse">Ergebnisse</a><a href="#meldungen">Meldungen</a><a href="#x-meldungen">X</a>
+      <a href="#ergebnisse">Ergebnisse</a><a href="#sitzvergleich" id="seat-comparison-link">Sitzvergleich</a><a href="#gemeinden">Gemeinden</a><a href="#zeitplan">Zeitplan</a><a href="#meldungen">Meldungen</a><a href="#x-meldungen">X</a>
     </nav>
   </div>
   <div class="election-layout">
-    <section class="dashboard election-panel" id="ergebnisse" aria-labelledby="results-title">
-      <h2 id="results-title">Ergebnisse und Wahlbeteiligung</h2>
-      <div class="result-controls" role="group" aria-label="Ergebnisansicht">
-        <button type="button" data-result="congreso" aria-pressed="true">Congreso</button>
-        <button type="button" data-result="senado" aria-pressed="false">Senado</button>
-        <button type="button" data-result="beteiligung" aria-pressed="false">Wahlbeteiligung</button>
-        <button type="button" data-result="karte" aria-pressed="false">Provinzkarte</button>
-        <button type="button" data-result="mehrheiten" aria-pressed="false">Mehrheiten</button>
-      </div>
-      <iframe id="results-frame" class="results-frame" title="Congreso · Ergebnisse in ganz Spanien" src="https://generales29n.com/embed/v1/espana/?lang=de" height="900" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-      <p class="election-source">Quelle: Spanisches Innenministerium. Ergebnisse bereitgestellt von <a href="https://colorvivo.com/">Color Vivo Internet</a> über <a href="https://generales29n.com/resultados/">Elecciones 29N</a>. Vorläufige Sitze können sich bis zum Endergebnis ändern.</p>
-      <p class="election-source"><a id="results-direct" href="https://generales29n.com/embed/v1/espana/?lang=de" target="_blank" rel="noopener">Diese Ansicht öffnen</a> · <a href="https://resultados.29neleccionesgenerales.es/" target="_blank" rel="noopener">Amtliches Ergebnisportal</a></p>
-    </section>
+    <div class="election-primary">
+      <section class="dashboard election-panel" id="ergebnisse" aria-labelledby="results-title">
+        <h2 id="results-title">Ergebnisse und Wahlbeteiligung</h2>
+        <div class="result-controls" role="group" aria-label="Ergebnisansicht">
+          <button type="button" data-result="congreso" aria-pressed="true">Congreso</button>
+          <button type="button" data-result="senado" aria-pressed="false">Senado</button>
+          <button type="button" data-result="beteiligung" aria-pressed="false">Wahlbeteiligung</button>
+          <button type="button" data-result="karte" aria-pressed="false">Provinzkarte</button>
+          <button type="button" data-result="mehrheiten" aria-pressed="false">Mehrheiten</button>
+        </div>
+        <details class="seat-comparison" id="sitzvergleich">
+          <summary>Sitzvergleich mit 2023</summary>
+          <p class="context-note">Sobald Ergebnisse für 2026 vorliegen, zeigt das Congreso-Widget den Vergleich mit 2023. Hier stehen die amtlichen Sitzzahlen der Wahl vom 23. Juli 2023.</p>
+          <dl class="seat-reference" aria-label="Sitze im Congreso nach der Wahl 2023">
+            <div><dt>PP</dt><dd>137</dd></div><div><dt>PSOE</dt><dd>121</dd></div><div><dt>Vox</dt><dd>33</dd></div><div><dt>Sumar</dt><dd>31</dd></div>
+            <div><dt>ERC</dt><dd>7</dd></div><div><dt>Junts</dt><dd>7</dd></div><div><dt>EH Bildu</dt><dd>6</dd></div><div><dt>PNV</dt><dd>5</dd></div>
+            <div><dt>BNG</dt><dd>1</dd></div><div><dt>CCa</dt><dd>1</dd></div><div><dt>UPN</dt><dd>1</dd></div>
+          </dl>
+          <p class="election-source"><a href="https://www.boe.es/diario_boe/txt.php?id=BOE-A-2023-18907" target="_blank" rel="noopener">Amtliches Endergebnis 2023 (BOE)</a></p>
+        </details>
+        <iframe id="results-frame" class="results-frame" title="Congreso · Ergebnisse in ganz Spanien" src="https://generales29n.com/embed/v1/espana/?lang=de" height="900" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <p class="election-source">Quelle: Spanisches Innenministerium. Ergebnisse bereitgestellt von <a href="https://colorvivo.com/">Color Vivo Internet</a> über <a href="https://generales29n.com/resultados/">Elecciones 29N</a>. Vorläufige Sitze können sich bis zum Endergebnis ändern.</p>
+        <p class="election-source"><a id="results-direct" href="https://generales29n.com/embed/v1/espana/?lang=de" target="_blank" rel="noopener">Diese Ansicht öffnen</a> · <a href="https://resultados.29neleccionesgenerales.es/" target="_blank" rel="noopener">Amtliches Ergebnisportal</a></p>
+      </section>
+      <section class="dashboard election-panel" id="gemeinden" aria-labelledby="municipality-title">
+        <h2 id="municipality-title">Gemeinden im Blick</h2>
+        <p class="context-note">Hier findest Du Stimmen und Wahlbeteiligung je Gemeinde. Deine Favoriten werden in diesem Browser gespeichert.</p>
+        <div class="result-controls" id="municipality-favorites" role="group" aria-label="Gemerkte Gemeinden"></div>
+        <form id="municipality-form" class="municipality-form">
+          <select id="municipality-picker" class="election-button" aria-label="Gemeinde auswählen">
+            <option value="">Gemeinde auswählen</option>
+            <option value="08015">Badalona</option>
+            <option value="08019" data-default>Barcelona</option>
+            <option value="08056" data-default>Castelldefels</option>
+            <option value="08077">Esplugues de Llobregat</option>
+            <option value="08089">Gavà</option>
+            <option value="08101">L’Hospitalet de Llobregat</option>
+            <option value="28079">Madrid</option>
+            <option value="08245">Santa Coloma de Gramenet</option>
+          </select>
+          <button id="municipality-add" class="election-button" type="submit" disabled>Merken</button>
+        </form>
+        <p id="municipality-status" class="context-note" role="status" hidden></p>
+        <div id="municipality-result" hidden>
+          <p class="election-source municipality-actions"><a id="municipality-direct" target="_blank" rel="noopener">Diese Gemeinde öffnen</a><button id="municipality-remove" class="election-button" type="button">Aus Favoriten entfernen</button></p>
+          <iframe class="results-frame" id="municipality-frame" title="Gemeindeergebnis" height="860" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </div>
+        <p class="election-source"><a href="https://generales29n.com/buscar/" target="_blank" rel="noopener">Alle Gemeinden bei Elecciones 29N</a> · <a href="https://www.ine.es/" target="_blank" rel="noopener">Gemeindecodes: INE</a></p>
+      </section>
+    </div>
     <aside class="election-sidebar" aria-label="Nachrichten zur Wahl">
+      <section class="dashboard election-panel" id="zeitplan" aria-labelledby="timeline-title">
+        <h2 id="timeline-title">Amtliche Termine und Meldungen</h2>
+        <p id="next-election-event" class="context-note"></p>
+        <ol class="election-schedule" aria-label="Sonntag, 29. November, Madrider Zeit">
+          <li><time datetime="2026-11-29T10:30:00+01:00">10:30</time><span>Pressebriefing zum Start der Wahl</span></li>
+          <li><time datetime="2026-11-29T14:00:00+01:00">14:00</time><span>Erster Stand der Wahlbeteiligung</span></li>
+          <li><time datetime="2026-11-29T14:30:00+01:00">14:30</time><span>Pressebriefing zur Wahlbeteiligung</span></li>
+          <li><time datetime="2026-11-29T18:00:00+01:00">18:00</time><span>Zweiter Stand der Wahlbeteiligung</span></li>
+          <li><time datetime="2026-11-29T18:30:00+01:00">18:30</time><span>Pressebriefing zur Wahlbeteiligung</span></li>
+          <li><time datetime="2026-11-29T21:00:00+01:00">21:00</time><span>Erste vorläufige Ergebnisse</span></li>
+          <li><time datetime="2026-11-29T22:30:00+01:00">ca. 22:30</time><span>Pressebriefing zu den Ergebnissen</span></li>
+        </ol>
+        <p class="election-source"><a href="https://resultados.29neleccionesgenerales.es/" target="_blank" rel="noopener">Amtliches Portal mit Pressebriefings</a> · <a href="https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/interior/Paginas/2026/261126-app-seguimiento-resultados-electorales.aspx" target="_blank" rel="noopener">Zeitplan von La Moncloa</a></p>
+        <h3>Veröffentlichungen am Wahltag</h3>
+        <p id="official-news-status" class="context-note" role="status">Amtliche Meldungen werden geladen …</p>
+        <ol id="official-news" class="election-news"></ol>
+        <p class="election-source" id="official-news-attribution" hidden>Origen de los datos: sitio web de <a href="https://www.lamoncloa.gob.es/">lamoncloa.gob.es</a>. Ministerio de la Presidencia.</p>
+      </section>
       <section class="dashboard election-panel" id="meldungen" aria-labelledby="news-title">
         <h2 id="news-title">Neueste Meldungen</h2>
         <p id="election-news-status" class="context-note" role="status">Meldungen werden geladen …</p>

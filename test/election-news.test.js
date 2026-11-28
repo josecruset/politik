@@ -37,3 +37,16 @@ test('one malformed feed leaves the other available and concurrent callers share
   assert.equal(first.sources.find(s => s.name === 'La Moncloa').stale, true);
   assert.equal(first.sources.find(s => s.name === 'RTVE Noticias').stale, false);
 });
+
+test('the official timeline keeps election-day announcements even outside the latest headlines', async t => {
+  t.mock.method(Date, 'now', () => Date.parse('2026-11-29T20:00:00Z'));
+  const official = 'https://www.lamoncloa.gob.es/29n/mesas';
+  const fetchNews = createElectionNews(async url => new Response(url.includes('lamoncloa')
+    ? rss(item('Elecciones generales: constitución de mesas', official, 'Sun, 29 Nov 2026 09:30:00 GMT'),
+      item('Elecciones generales: guía', 'https://www.lamoncloa.gob.es/29n/guia', 'Sat, 28 Nov 2026 22:59:59 GMT'))
+    : rss(...Array.from({ length: 16 }, (_, index) => item('Elecciones generales: jornada electoral', `https://www.rtve.es/29n/${index}`, 'Sun, 29 Nov 2026 11:00:00 GMT')))));
+  const data = await fetchNews();
+  assert.equal(data.items.length, 16);
+  assert.ok(data.items.every(item => item.source === 'RTVE Noticias'));
+  assert.deepEqual(data.officialItems.map(item => item.url), [official]);
+});

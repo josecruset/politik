@@ -6,6 +6,7 @@ const interval = 60_000;
 const electionTerms = /\b(?:29\s?-?\s?n|elecciones\s+generales|comicios\s+generales|(?:jornada|noche|campa[ñn]a|debate|recuento)\s+electoral|escrutinio\s+(?:electoral|del\s+29)|voto\s+(?:por correo|exterior)|mesas\s+electorales)\b/i;
 const pollTerms = /\b(?:sondeos?|encuestas?|tracking\s+electoral|intenci[oó]n\s+de\s+voto)\b/i;
 const coverageBegins = Date.parse('2026-11-23T00:00:00+01:00');
+const votingDayBegins = '2026-11-28T23:00:00.000Z'; // Midnight in Madrid on 29 November.
 const entities = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', ndash: '–', mdash: '—' };
 
 function field(item, name) {
@@ -72,8 +73,10 @@ export function createElectionNews(fetchSource = fetch) {
     const items = [...cache.values()].flatMap(entry => entry.items || []).sort((a, b) => b.time.localeCompare(a.time));
     const unique = new Map();
     for (const item of items) if (!unique.has(item.url)) unique.set(item.url, item);
+    const headlines = [...unique.values()];
     return {
-      items: [...unique.values()].slice(0, 16),
+      items: headlines.slice(0, 16),
+      officialItems: headlines.filter(item => item.source === 'La Moncloa' && item.time >= votingDayBegins).slice(0, 8),
       sources: sources.map(({ name }) => ({ name, fetchedAt: cache.get(name)?.fetchedAt || null, stale: cache.get(name)?.stale ?? false })),
     };
   };
