@@ -113,6 +113,10 @@ Danach `http://localhost:3000`. Optional `PORT=3105 npm start`. `DATA_DIR` setzt
 
 Dateien: `src/data.js` für deutschen Import und gemeinsame Berechnung, `src/regions.js` für deutsche Wahlgebiete und Blatt-IDs, `src/countries.js` für die Länderauswahl, `src/spain.js` für nationale spanische Quellen und Wahlzuordnung, `src/catalonia.js` für Katalonien, `src/barcelona.js` für das städtische Barometer, `src/server.js` für HTTP und Cache, `public/` für HTML, CSS und SVG-Diagramm. Die Frontend-Dateien werden direkt ausgeliefert; kein Build nötig.
 
+## Wahlabend 29N
+
+`/wahlabend` bettet die öffentlich freigegebenen, selbst aktualisierenden [Widgets von Elecciones 29N](https://generales29n.com/compartir/) ein. Sie zeigen amtliche Daten mit Quellenangabe und übernehmen den Wechsel von der Referenzwahl 2023 zu den Zahlen von 2026. `/api/wahlabend/news` lädt die RSS-Feeds von RTVE und La Moncloa. Der Server lädt jede Quelle höchstens einmal pro Minute und liefert bei vorübergehenden Fehlern vorhandene Meldungen mit Statushinweis. Der optionale X-Feed von @interiorgob wird nach Nutzeraktion in einem separaten Sandbox-Iframe geladen. Die Freigaben für externe Frames gelten nur im Wahlabendbereich.
+
 ## Demo und automatisches Deployment
 
 GitHub Actions: `.github/workflows/deploy.yml`. **Jeder Push**, ohne Branch- oder Pfadfilter, sowie ein manueller `workflow_dispatch` startet die Tests und deployt den exakten Commit. Parallel eintreffende Runs werden serialisiert. Bei mehreren schnellen Pushes kann GitHub ältere wartende Runs ersetzen; der neueste Stand wird ausgerollt. Ein fehlgeschlagener Test verhindert das Deployment.

@@ -11,6 +11,7 @@ import { contextFor } from './context.js';
 import { buildUSAData, USA_POLICY, USA_POLLS_URL } from './usa.js';
 import { fetchPolymarket, marketStatus, marketsResolved, MARKET_TTL } from './polymarket.js';
 import { feedStatus, pollWindow, REFRESH_INTERVAL as ttl } from './feed-status.js';
+import { createElectionNews } from './election-news.js';
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
 const cacheDir = process.env.DATA_DIR || fileURLToPath(new URL('../data/', import.meta.url));
@@ -94,13 +95,21 @@ async function refreshMarkets() {
   return marketPending;
 }
 
-const files = { '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'] };
+const electionNews = createElectionNews();
+const files = { '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'], '/wahlabend/x': ['wahlabend-x.html', 'text/html'] };
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const path = url.pathname;
   response.setHeader('X-Content-Type-Options', 'nosniff');
   response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'");
+  const defaultPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'";
+  const xHosts = 'https://platform.x.com https://platform.twitter.com https://syndication.x.com https://syndication.twitter.com';
+  if (path === '/wahlabend/x') {
+    response.setHeader('Content-Security-Policy', `default-src 'none'; script-src https://platform.x.com https://platform.twitter.com; frame-src ${xHosts}; connect-src ${xHosts}; style-src 'unsafe-inline'; img-src https://pbs.twimg.com data:; frame-ancestors 'self'; base-uri 'none'`);
+  } else {
+    const framePolicy = path === '/wahlabend' || path === '/wahlabend/' ? "; frame-src 'self' https://generales29n.com" : '';
+    response.setHeader('Content-Security-Policy', defaultPolicy + framePolicy);
+  }
   response.setHeader('X-Robots-Tag', 'noindex, nofollow');
   if (!['GET', 'HEAD'].includes(request.method)) { response.writeHead(405, { Allow: 'GET, HEAD' }); return response.end(); }
   try {
@@ -110,6 +119,11 @@ const server = createServer(async (request, response) => {
       const feeds = Object.fromEntries(areas.map(region => [region.id, feedStatus(region, caches.get(region.id))]));
       const degraded = Object.values(feeds).some(feed => ['failed', 'overdue', 'unavailable'].includes(feed.refreshStatus) || feed.coverageDelayed);
       return response.end(JSON.stringify({ status: degraded ? 'degraded' : 'ok', version: process.env.APP_VERSION || 'local', dataReady: Boolean(caches.get('bundestag').data), fetchedAt: feeds.bundestag.fetchedAt, feeds }));
+    }
+    if (path === '/api/wahlabend/news') {
+      response.setHeader('Content-Type', 'application/json; charset=utf-8');
+      response.setHeader('Cache-Control', 'no-store');
+      return response.end(request.method === 'HEAD' ? undefined : JSON.stringify(await electionNews()));
     }
     if (path === '/api/markets') {
       response.setHeader('Content-Type', 'application/json; charset=utf-8');

@@ -252,8 +252,10 @@ function showSpainElection(election) {
   const link = document.createElement('a');
   link.href = election.sourceUrl; link.target = '_blank'; link.rel = 'noopener noreferrer';
   link.textContent = 'Amtliches Ergebnisportal ↗';
+  const live = document.createElement('a');
+  live.href = '/wahlabend'; live.textContent = 'Zum Wahlabend';
   const statuses = { provisional: 'Vorläufiges Ergebnis im Diagramm', final: 'Endergebnis im Diagramm' };
-  panel.replaceChildren(`Congreso · Wahl am ${dateLabel(election.date)}${statuses[election.status] ? ` · ${statuses[election.status]}` : ''} · `, link);
+  panel.replaceChildren(`Congreso · Wahl am ${dateLabel(election.date)}${statuses[election.status] ? ` · ${statuses[election.status]}` : ''} · `, live, ' · ', link);
 }
 function tooltipTitle(text, position) {
   const tooltip = $('tooltip'); tooltip.replaceChildren();

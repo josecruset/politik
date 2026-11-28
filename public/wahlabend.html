@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Spaniens Parlamentswahl am 29. November 2026. Ergebnisse und Wahlbeteiligung, aktuelle Nachrichten und offizielle Meldungen.">
+  <title>Spanien · Wahlabend 29N · Politik</title>
+  <script src="/theme.js"></script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/wahlabend.css">
+  <script src="/wahlabend.js" type="module"></script>
+</head>
+<body>
+<main class="election-page">
+  <header class="page-header">
+    <a class="brand" href="/" aria-label="Politik Startseite"><span class="brand-icon" aria-hidden="true">▥</span> POLITIK<span class="brand-dot">.</span></a>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dark Mode" aria-pressed="false"><span class="theme-moon" aria-hidden="true">☾</span><span class="theme-sun" aria-hidden="true">☀</span><span class="theme-label">Dark Mode</span></button>
+  </header>
+  <div class="election-intro">
+    <p class="eyebrow">SPANISCHE PARLAMENTSWAHL · 29. NOVEMBER 2026</p>
+    <h1>Wahlabend in Spanien</h1>
+    <p id="election-phase" class="subtitle">Wahlbeteiligung am Sonntag, vorläufige Ergebnisse ab 21:00 Uhr (Madrid).</p>
+    <nav class="election-links" aria-label="Wahlabend">
+      <a href="#ergebnisse">Ergebnisse</a><a href="#meldungen">Meldungen</a><a href="#x-meldungen">X</a>
+    </nav>
+  </div>
+  <div class="election-layout">
+    <section class="dashboard election-panel" id="ergebnisse" aria-labelledby="results-title">
+      <h2 id="results-title">Ergebnisse und Wahlbeteiligung</h2>
+      <div class="result-controls" role="group" aria-label="Ergebnisansicht">
+        <button type="button" data-result="congreso" aria-pressed="true">Congreso</button>
+        <button type="button" data-result="senado" aria-pressed="false">Senado</button>
+        <button type="button" data-result="beteiligung" aria-pressed="false">Wahlbeteiligung</button>
+        <button type="button" data-result="karte" aria-pressed="false">Provinzkarte</button>
+        <button type="button" data-result="mehrheiten" aria-pressed="false">Mehrheiten</button>
+      </div>
+      <iframe id="results-frame" class="results-frame" title="Congreso · Ergebnisse in ganz Spanien" src="https://generales29n.com/embed/v1/espana/?lang=de" height="900" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <p class="election-source">Quelle: Spanisches Innenministerium. Ergebnisse bereitgestellt von <a href="https://colorvivo.com/">Color Vivo Internet</a> über <a href="https://generales29n.com/resultados/">Elecciones 29N</a>. Vorläufige Sitze können sich bis zum Endergebnis ändern.</p>
+      <p class="election-source"><a id="results-direct" href="https://generales29n.com/embed/v1/espana/?lang=de" target="_blank" rel="noopener">Diese Ansicht öffnen</a> · <a href="https://resultados.29neleccionesgenerales.es/" target="_blank" rel="noopener">Amtliches Ergebnisportal</a></p>
+    </section>
+    <aside class="election-sidebar" aria-label="Nachrichten zur Wahl">
+      <section class="dashboard election-panel" id="meldungen" aria-labelledby="news-title">
+        <h2 id="news-title">Neueste Meldungen</h2>
+        <p id="election-news-status" class="context-note" role="status">Meldungen werden geladen …</p>
+        <ol id="election-news" class="election-news"></ol>
+        <p class="election-source" id="news-attribution" hidden>Origen de los datos: sitio web de <a href="https://www.lamoncloa.gob.es/">lamoncloa.gob.es</a>. Ministerio de la Presidencia.</p>
+        <div class="election-source-links">
+          <a href="https://www.rtve.es/noticias/elecciones/generales/" target="_blank" rel="noopener">RTVE · Wahlberichterstattung</a>
+          <a href="https://www.rtve.es/play/playplus/informativos/" target="_blank" rel="noopener">RTVE Play · Wahlsendung</a>
+          <a href="https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/interior/Paginas/guia-dudas-elecciones-generales-29n.aspx" target="_blank" rel="noopener">La Moncloa · Ablauf des Wahltags</a>
+        </div>
+      </section>
+      <section class="dashboard election-panel" id="x-meldungen" aria-labelledby="x-title">
+        <h2 id="x-title">Innenministerium auf X</h2>
+        <p class="context-note" id="x-note">Wenn Du den Feed lädst, verbindet sich Dein Browser mit X.</p>
+        <button id="x-load" class="election-button" type="button" aria-describedby="x-note">X-Feed laden</button>
+        <div id="x-feed"></div>
+        <p class="election-source"><a href="https://x.com/interiorgob" target="_blank" rel="noopener">@interiorgob auf X öffnen</a></p>
+      </section>
+    </aside>
+  </div>
+  <footer><a href="/">Zurück zu Politik</a><span>Alle Uhrzeiten in Madrid.</span></footer>
+</main>
+</body>
+</html>
