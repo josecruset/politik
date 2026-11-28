@@ -1,0 +1,33 @@
+# Reviewed subset of the nationwide vote estimates table, 2026 (Oct–Nov), checked 2026-11-28.
+# https://en.wikipedia.org/wiki/Opinion_polling_for_the_2026_Spanish_general_election#2026_(Oct–Nov)
+# Wikipedia contributors, CC BY-SA 4.0. Transcribed vote shares, without seat projections.
+# Pollster | Fieldwork | n | PP | PSOE | Vox | FA | FV | ERC | Junts | EH Bildu | PNV | BNG | CCa | AA | Podemos | SALF
+Data10/Okdiario|23 Nov|1500|31.8|28.3|18.4|||2.5|1.4|1.5|0.8|0.9|0.4|1.6|1.2|1.8
+GESOP/The Adelaide Review|20–23 Nov|902|31.9|28.2|18.3|||2.6|1.4||||||0.5|1.4
+AtlasIntel/PollsterGraph|20–23 Nov|1045|29.1|29.8|17.8|||2.7|1.3|1.4|0.9|0.9|0.6||1.2|2.1
+Sigma Dos/El Mundo|16–23 Nov|5252|31.9|28.6|17.8|5.5|1.6|2.7|1.4|1.6|0.9|1.1|0.4|1.8|0.6|
+EM-Analytics/Electomanía|9–23 Nov|9456|31.5|28.9|17.9|5.9|1.8|2.7|1.2|1.5|0.8|0.9|0.3|1.7|0.9|2.2
+SW Demoscopia/La Séptima|26 Oct–23 Nov|13000|30.3|32.9|15.3|||2.6|1.2|1.3|0.7|1.0|0.4|1.7|1.5|2.1
+SocioMétrica/El Español|1 Sep–23 Nov|7781|32.4|29.0|18.1|5.0|1.1|2.4|1.2|1.5|0.8|0.9|0.4|1.7|1.0|2.1
+Sondaxe/La Voz de Galicia|18–22 Nov|1000|31.8|27.8|16.4|6.9|2.0|||||||||
+40dB/Prisa|10–21 Nov|7500|31.8|30.9|17.3|4.4|1.3||||||||1.1|1.3
+Target Point/El Debate|20–21 Nov|1206|31.5|28.8|17.4|7.3|||||||||1.0|
+Cluster17/Agenda Pública|19–21 Nov|1358|30.2|32.6|16.9|5.2|||||||||1.0|1.4
+NC Report/La Razón|16–20 Nov|1000|32.3|27.2|19.0|6.0|1.3|2.4|1.4|1.5|0.8|0.9|0.4|1.7|0.8|
+Celeste-Tel/Onda Cero|16–20 Nov|1100|32.2|28.1|18.9|5.7|1.3|2.4|1.3|1.6|0.8|0.9|0.4|1.7|0.8|1.8
+Ateneo del Dato/elDiario.es|18–20 Nov|2000|32.1|30.8|17.6|6.0||||||||0.7||1.3
+Sigma Dos/El Mundo|3–12 Nov|4620|31.0|25.4|19.7|6.2|1.1|2.7|1.4|1.4|0.8|1.1|0.3|2.0|1.4|
+Winston/Artículo14|5–8 Nov|1501|31.1|26.4|18.7|||2.3|1.1|1.1|1.0|1.0|0.0|1.9|1.6|2.5
+DYM/Henneo|4–6 Nov|1025|33.1|27.3|18.6||||||||||1.9|0.4
+IMOP/El Confidencial|2–6 Nov|1000|29.8|25.9|19.9|||2.6|1.2|1.6|0.7|1.3|0.5|1.8|1.2|1.7
+GAD3/Vocento|3–5 Nov|1502|31.9|25.9|18.6|6.0|1.5|2.7|1.4|1.5|0.9|0.9|0.4|1.6|1.4|1.3
+40dB/Prisa|2–4 Nov|2000|31.9|29.9|18.0|3.9|1.1||||||||1.2|2.0
+Data10/Okdiario|2–3 Nov|1500|32.7|24.7|19.8|||2.3|1.5|1.3|0.7|1.0|0.4|1.3|3.1|1.5
+Celeste-Tel/Onda Cero|29 Oct–3 Nov|1100|31.8|25.7|19.2|6.8|1.2|2.2|1.5|1.4|0.9|0.8|0.5|1.2|1.9|1.6
+YouGov/Ara|26 Oct–2 Nov|1221|29.6|25.9|20.3|||2.9|1.3|1.1|0.7|||1.8|1.8|
+Sigma Dos/El Mundo|29–30 Oct|2505|31.1|24.6|19.3|7.5|0.9|3.0|1.1|1.3|0.9|1.0|0.4|1.4|1.9|
+Target Point/El Debate|28–30 Oct|1024|31.8|25.5|19.9||||||||||2.4|2.6
+NC Report/La Razón|26–29 Oct|1000|33.0|25.6|19.3|||2.0|1.8|1.4|0.9|0.8|0.4|1.2|2.4|
+Sondaxe/La Voz de Galicia|26–28 Oct|1200|29.2|26.9|19.2|||2.6|1.3|1.4|0.9|0.9|0.3|2.0|2.0|2.4
+Hamalgama Métrica/Vozpópuli|22–28 Oct|1000|32.4|26.4|19.9|||1.9|1.7|1.3|0.9|0.8||1.1|2.2|1.8
+Sigma Dos/El Mundo|1–14 Oct|3007|31.5|25.3|19.5|7.2|0.9|2.5|1.2|1.2|0.9|0.8|0.5|0.8|2.8|

@@ -24,7 +24,7 @@ export function apportion(votes, total, method = 'sainte-lague') {
 
 export function projectSeats(data, rule, mode = 'poll', exceptions = []) {
   if (!rule || rule.type === 'gap') return { status: 'gap', reason: rule?.reason || 'Für dieses Wahlgebiet fehlt ein geprüftes Sitzmodell.' };
-  const observation = mode === 'average' ? data.points.at(-1) : data.latestPoll;
+  const observation = mode === 'average' ? data.currentPoint || data.points.at(-1) : data.latestPoll;
   if (!observation) return { status: 'gap', reason: 'Keine aktuelle Umfrage verfügbar.' };
   const values = Object.fromEntries(Object.entries(observation.values).map(([id, v]) => [id, mode === 'average' ? v?.value ?? null : v]));
   const known = data.parties.filter(p => p.kind !== 'response-group' && Number.isFinite(values[p.id])).map(p => ({ ...p, value: values[p.id] }));

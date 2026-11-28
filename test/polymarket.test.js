@@ -33,6 +33,18 @@ test('closed markets and resolved zero/one prices stay explicit', () => {
   assert.equal(parsed.closed, true);
   assert.deepEqual(parsed.outcomes.map(p => p.probability), [100, 0]);
 });
+test('only settled contracts form an archive and a stored settlement does not expire', () => {
+  const events = POLYMARKET_EVENTS.map(spec => {
+    const data = fixture(spec);
+    for (const market of data[0].markets.slice(0, 2)) { market.closed = true; market.active = false; market.outcomePrices = ['0', '1']; }
+    return parsePolymarket(data, spec, now);
+  });
+  const saved = marketStatus({ events }, now + 120 * MARKET_TTL);
+  assert.equal(saved.archived, true);
+  assert.ok(saved.events.every(event => event.resolved && !event.stale));
+  events[1].outcomes[0].probability = 99.9;
+  assert.equal(marketStatus({ events }, now + 120 * MARKET_TTL).archived, false);
+});
 test('one chamber can refresh while the other keeps its prior values and original timestamps', async () => {
   const previous = await fetchPolymarket(null, async url => fixture(POLYMARKET_EVENTS.find(e => url.endsWith(e.slug))), now);
   const refreshed = await fetchPolymarket(previous, async url => {

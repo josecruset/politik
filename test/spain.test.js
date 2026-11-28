@@ -93,3 +93,15 @@ test('Spanish refresh reuses historical election results and propagates source f
   assert.deepEqual(second.elections, first.elections);
   await assert.rejects(fetchSpainData(first, async () => { throw new Error('Quelle nicht erreichbar'); }, today), /Quelle nicht erreichbar/);
 });
+
+test('a current election listed by the poll archive never blocks the campaign refresh', async () => {
+  const data = archive([poll('a', '2026-10-09', 30)]);
+  data.elections.push({ date: '2026-11-29' });
+  const calls = [];
+  const fetchJson = async url => { calls.push(url); return url === SPAIN_POLLS_URL ? data : results([{ acronym: 'PP', votes: 3306 }]); };
+  const result = await fetchSpainData(null, fetchJson, Date.parse('2026-11-30'), async () => { throw new Error('Wikipedia offline'); });
+  assert.equal(result.latestPollDate, '2026-11-23');
+  assert.equal(result.campaign.mode, 'snapshot');
+  assert.deepEqual(result.elections.map(e => e.date), ['2023-07-23']);
+  assert.ok(calls.every(url => !url.includes('congreso-2026-11')));
+});

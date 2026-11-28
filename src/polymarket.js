@@ -5,6 +5,8 @@ export const POLYMARKET_EVENTS = [
   { id: 'house-2026', label: 'Repräsentantenhaus 2026', slug: 'which-party-will-win-the-house-in-2026' },
   { id: 'senate-2026', label: 'Senat 2026', slug: 'which-party-will-win-the-senate-in-2026' },
 ];
+export const marketResolved = event => event.closed && event.outcomes.length === USA_PARTIES.length && event.outcomes.every(o => o.closed && [0, 100].includes(o.probability));
+export const marketsResolved = markets => markets?.events.length === POLYMARKET_EVENTS.length && markets.events.every(marketResolved);
 const array = value => Array.isArray(value) ? value : JSON.parse(value);
 const partyNames = { 'us-dem': 'Democratic Party', 'us-rep': 'Republican Party' };
 export function parsePolymarket(payload, spec, now = Date.now()) {
@@ -34,5 +36,8 @@ export async function fetchPolymarket(previous, fetchJson, now = Date.now()) {
   return { version: 1, events };
 }
 export function marketStatus(data, now = Date.now()) {
-  return { ...data, events: data.events.map(event => ({ ...event, stale: event.stale || !event.fetchedAt || now - Date.parse(event.fetchedAt) > MARKET_TTL * 2 || !event.closed && event.outcomes.some(o => now - Date.parse(o.updatedAt) > 15 * 60_000) })) };
+  return { ...data, archived: marketsResolved(data), events: data.events.map(event => {
+    const resolved = marketResolved(event);
+    return { ...event, resolved, stale: !resolved && (event.stale || !event.fetchedAt || now - Date.parse(event.fetchedAt) > MARKET_TTL * 2 || !event.closed && event.outcomes.some(o => now - Date.parse(o.updatedAt) > 15 * 60_000)) };
+  }) };
 }

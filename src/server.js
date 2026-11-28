@@ -4,22 +4,23 @@ import { fileURLToPath } from 'node:url';
 import { buildData, buildStateData, rollingApprovalAverage, SHEETS, SOURCE_ID } from './data.js';
 
 import { COUNTRIES, findArea, cacheName } from './countries.js';
-import { fetchSpainData, SPAIN_POLICY } from './spain.js';
+import { fetchSpainData, isoDate, parseSpain2026Result, SPAIN_POLICY, SPAIN_2026_ELECTION_DATE, SPAIN_2026_RESULTS_START, SPAIN_2026_RESULTS_URL, withSpainCampaignSnapshot } from './spain.js';
 import { fetchCataloniaData, CATALONIA_POLICY } from './catalonia.js';
 import { fetchBarcelonaData, BARCELONA_POLICY } from './barcelona.js';
 import { contextFor } from './context.js';
 import { buildUSAData, USA_POLICY, USA_POLLS_URL } from './usa.js';
-import { fetchPolymarket, marketStatus, MARKET_TTL } from './polymarket.js';
+import { fetchPolymarket, marketStatus, marketsResolved, MARKET_TTL } from './polymarket.js';
+import { feedStatus, pollWindow, REFRESH_INTERVAL as ttl } from './feed-status.js';
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
 const cacheDir = process.env.DATA_DIR || fileURLToPath(new URL('../data/', import.meta.url));
-const ttl = 15 * 60 * 1000;
 const areas = COUNTRIES.flatMap(country => country.regions.map(region => ({ ...region, country: country.id })));
 const caches = new Map();
 for (const region of areas) {
   let data = null;
   try { data = JSON.parse(await readFile(`${cacheDir}/${cacheName(region.country, region.id)}.json`, 'utf8')); } catch {}
   if (region.country === 'us' ? data?.usaPolicy !== USA_POLICY : region.id === 'barcelona' ? data?.barcelonaPolicy !== BARCELONA_POLICY : region.id === 'katalonien' ? data?.cataloniaPolicy !== CATALONIA_POLICY : region.country === 'es' ? data?.spainPolicy !== SPAIN_POLICY : region.id !== 'bundestag' && data?.statePolicy !== 1) data = null;
+  if (data && region.id === 'congreso') data = withSpainCampaignSnapshot(data);
   // Upgrade persisted raw observations even when the source is temporarily offline.
   for (const series of data?.approval || []) {
     if (series.aggregation !== 'rolling-7-days') {
@@ -62,7 +63,7 @@ async function refresh(region = areas[0]) {
     if (region.country === 'us') data = buildUSAData(await fetchHtml(USA_POLLS_URL));
     else if (region.id === 'barcelona') data = await fetchBarcelonaData(entry.data, fetchJson, fetchBytes);
     else if (region.id === 'katalonien') data = await fetchCataloniaData(fetchHtml);
-    else if (region.country === 'es') data = await fetchSpainData(entry.data, fetchJson);
+    else if (region.country === 'es') data = await fetchSpainData(entry.data, fetchJson, Date.now(), fetchHtml);
     else if (region.id === 'bundestag') {
       const entries = await Promise.all(Object.entries(SHEETS).map(async ([name, gid]) => [name, await fetchSheet(gid)]));
       data = buildData(Object.fromEntries(entries));
@@ -105,13 +106,20 @@ const server = createServer(async (request, response) => {
   try {
     if (path === '/healthz') {
       response.setHeader('Content-Type', 'application/json');
-      return response.end(JSON.stringify({ status: 'ok', version: process.env.APP_VERSION || 'local', dataReady: Boolean(caches.get('bundestag').data), fetchedAt: caches.get('bundestag').data?.fetchedAt || null }));
+      response.setHeader('Cache-Control', 'no-store');
+      const feeds = Object.fromEntries(areas.map(region => [region.id, feedStatus(region, caches.get(region.id))]));
+      const degraded = Object.values(feeds).some(feed => ['failed', 'overdue', 'unavailable'].includes(feed.refreshStatus) || feed.coverageDelayed);
+      return response.end(JSON.stringify({ status: degraded ? 'degraded' : 'ok', version: process.env.APP_VERSION || 'local', dataReady: Boolean(caches.get('bundestag').data), fetchedAt: feeds.bundestag.fetchedAt, feeds }));
     }
     if (path === '/api/markets') {
       response.setHeader('Content-Type', 'application/json; charset=utf-8');
       response.setHeader('Cache-Control', 'no-store');
       if ((url.searchParams.get('country') || 'us') !== 'us') { response.writeHead(400); return response.end(JSON.stringify({ error: 'Prognosemärkte sind für die USA angebunden' })); }
-      if (marketPending || Date.now() - marketAttempt >= MARKET_TTL) await refreshMarkets();
+      if (!marketsResolved(markets) && Date.now() - marketAttempt >= MARKET_TTL) {
+        const pending = refreshMarkets();
+        if (!markets) await pending;
+      }
+      if (!markets && marketPending) await marketPending;
       if (!markets) { response.writeHead(503); return response.end(JSON.stringify({ error: 'Polymarket derzeit nicht erreichbar' })); }
       return response.end(JSON.stringify(marketStatus(markets)));
     }
@@ -123,11 +131,30 @@ const server = createServer(async (request, response) => {
       const { country } = area;
       const region = areas.find(r => r.country === country.id && r.id === area.region.id);
       const entry = caches.get(region.id);
+      const months = url.searchParams.get('months'), from = url.searchParams.get('from');
+      if (months !== null && !['3', '12', '60'].includes(months) || from !== null && (months === null || isoDate(from) === null)) { response.writeHead(400); return response.end(JSON.stringify({ error: 'Ungültiger Zeitraum' })); }
       if (!entry.data || !entry.data.latestPoll || !Array.isArray(entry.data.pollsters) || Date.now() - new Date(entry.data.fetchedAt).getTime() > ttl) {
-        if (Date.now() - entry.lastAttempt > 60000 || entry.pending) await refresh(region);
+        if (Date.now() - entry.lastAttempt > 60000 || entry.pending) {
+          const pending = refresh(region);
+          // Full-history clients retain the original refresh contract used by deployment checks.
+          if (!entry.data || months === null) await pending;
+        }
       }
       if (!entry.data) { response.writeHead(503); return response.end(JSON.stringify({ error: `Die Umfragedaten für ${region.label} konnten noch nicht geladen werden. Bitte erneut versuchen.` })); }
-      return response.end(JSON.stringify({ ...entry.data, country: { id: country.id, label: country.label, context: country.context !== false }, countries: COUNTRIES.map(({ id, label }) => ({ id, label })), region: { id: region.id, label: region.label }, regions: country.regions.map(({ id, label }) => ({ id, label })), stale: Boolean(entry.lastError) || Date.now() - new Date(entry.data.fetchedAt).getTime() > ttl }));
+      const feed = feedStatus(region, entry);
+      const { barcelonaPolls, campaignPolls, ...publicData } = entry.data;
+      if (region.id === 'congreso') {
+        publicData.currentElection = { date: SPAIN_2026_ELECTION_DATE, sourceUrl: SPAIN_2026_RESULTS_URL };
+        if (Date.now() >= SPAIN_2026_RESULTS_START) {
+          try {
+            const result = parseSpain2026Result(JSON.parse(await readFile(`${cacheDir}/congreso-2026-results.json`, 'utf8')));
+            publicData.elections = [...publicData.elections.filter(e => e.date !== result.date), result];
+            publicData.currentElection = { ...publicData.currentElection, status: result.resultStatus };
+          } catch (error) { if (error.code !== 'ENOENT') console.error(error.message); }
+        }
+      }
+      const payload = months === null ? { ...publicData, ...(barcelonaPolls ? { barcelonaPolls } : {}) } : pollWindow(publicData, Number(months), from);
+      return response.end(JSON.stringify({ ...payload, feed, country: { id: country.id, label: country.label, context: country.context !== false }, countries: COUNTRIES.map(({ id, label }) => ({ id, label })), region: { id: region.id, label: region.label }, regions: country.regions.map(({ id, label }) => ({ id, label })), stale: Boolean(entry.lastError) || Date.now() - new Date(entry.data.fetchedAt).getTime() > ttl }));
     }
     if (path === '/api/context') {
       const area = findArea(url.searchParams.get('country') || 'de', url.searchParams.get('region'));
@@ -149,5 +176,5 @@ void refresh();
 setInterval(() => {
   for (const region of areas) if (region.id === 'bundestag' || caches.get(region.id).data) void refresh(region);
 }, ttl).unref();
-setInterval(() => { if (markets) void refreshMarkets(); }, MARKET_TTL).unref();
+setInterval(() => { if (markets && !marketsResolved(markets)) void refreshMarkets(); }, MARKET_TTL).unref();
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.close(() => process.exit(0)));

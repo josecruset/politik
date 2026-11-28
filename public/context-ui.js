@@ -41,7 +41,7 @@ function renderSeats() {
   $('seat-title').textContent = actual ? 'Reale Sitzverteilung und rechnerische Mehrheiten' : 'Sitzmodell und rechnerische Mehrheiten';
   $('seat-selection-label').textContent = actual ? 'Wähle Fraktionen/Gruppen für eine gemeinsame Sitzzahl:' : 'Wähle Parteien für eine gemeinsame Sitzzahl:';
   $('hemicycle').setAttribute('aria-label', actual ? 'Reale Sitzverteilung nach Fraktionen und Gruppen' : 'Sitze im bedingten Modell');
-  const basis = actual ? '' : mode === 'poll' ? `Einzelumfrage: ${date(poll.latestPoll.date)} · ${poll.latestPoll.pollster}${poll.latestPoll.fieldwork ? ' · Feldzeit ' + poll.latestPoll.fieldwork : poll.dateBasis === 'fieldwork-end' ? ' · Datum: Befragungsende' : ' · Datum der Quelle; Feldzeit nicht verfügbar'}` : `7-Tage-Durchschnitt am ${date(poll.points.at(-1).date)} · alle vorhandenen Institute; fehlende Parteiwert-Fenster ausgelassen`;
+  const basis = actual ? '' : mode === 'poll' ? `Einzelumfrage: ${date(poll.latestPoll.date)} · ${poll.latestPoll.pollster}${poll.latestPoll.fieldwork ? ' · Feldzeit ' + poll.latestPoll.fieldwork : poll.dateBasis === 'fieldwork-end' ? ' · Datum: Befragungsende' : ' · Datum der Quelle; Feldzeit nicht verfügbar'}` : `7-Tage-Durchschnitt am ${date((poll.currentPoint || poll.points.at(-1)).date)} · alle vorhandenen Institute; fehlende Parteiwert-Fenster ausgelassen`;
   $('seat-basis').textContent = `${rule.title} · ${basis}${poll.stale ? ' · Umfragedaten veraltet' : ''}`;
   $('seat-warning').textContent = result.status === 'gap' ? result.reason : Array.isArray(rule.assumptions) ? rule.assumptions.join(' ') : rule.assumptions;
   links($('seat-sources'), rule.sources); $('seat-sources').append(node('span', `Regelstand geprüft: ${date(rule.checkedAt)}`));
@@ -134,7 +134,7 @@ function drawTopics() {
 }
 function eventFilter(withDates = true) {
   return { country: poll.country.id, region: poll.region.id, filterRegion: $('event-region').value,
-    category: $('event-category').value, ...(withDates && poll.points.length ? { start: poll.points[0].date, end: poll.points.at(-1).date } : {}) };
+    category: $('event-category').value, ...(withDates ? { start: poll.window.from, end: poll.window.to < poll.window.lastDate ? poll.window.to : poll.window.lastDate } : {}) };
 }
 function filteredEvents() { return filterEvents(context?.events || [], eventFilter()); }
 const eventDate = event => date(event.date) + (event.endDate && event.endDate !== event.date ? ' – ' + date(event.endDate) : '');
@@ -156,7 +156,8 @@ function renderEvents() {
   $('event-region').options[0].value = 'current'; $('event-region').options[1].value = 'all'; $('event-region').value = selected || 'current';
   const events = filteredEvents(); $('event-list').replaceChildren(...[...events].reverse().map(e => { const li = node('li'); li.append(eventCard(e)); return li; }));
   const outside = filterEvents(context.events, eventFilter(false)).length - events.length;
-  $('event-count').textContent = `${events.length} ${events.length === 1 ? 'Ereignis' : 'Ereignisse'} im importierten Umfragezeitraum ${date(poll.points[0].date)} – ${date(poll.points.at(-1).date)}. Die Liste zeigt alle passenden Ereignisse dieses Zeitraums, neueste zuerst.${outside === 1 ? ' 1 weiterer passender Eintrag liegt außerhalb dieses Umfragezeitraums.' : outside > 1 ? ' ' + outside + ' weitere passende Einträge liegen außerhalb dieses Umfragezeitraums.' : ''}`;
+  const range = eventFilter();
+  $('event-count').textContent = `${events.length} ${events.length === 1 ? 'Ereignis' : 'Ereignisse'} von ${date(range.start)} bis ${date(range.end)}.${outside === 1 ? ' 1 passender Eintrag liegt außerhalb dieses Zeitraums.' : outside > 1 ? ` ${outside} passende Einträge liegen außerhalb dieses Zeitraums.` : ''}`;
   $('event-detail').hidden = true; drawEventTrack();
 }
 export function drawEventTrack() {

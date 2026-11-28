@@ -10,13 +10,13 @@ const number = (value, precision = 1) => value.toLocaleString('de-DE', { maximum
 let data, width, height, scale, start, end, ymax;
 const active = new Set();
 const selections = new Map();
-let selectedCountry = 'de', selectedRegion = 'bundestag', loadController;
+let selectedCountry = 'de', selectedRegion = 'bundestag', months = '12', selectedFrom = null, loadController;
 const countryRegions = new Map([['de', [{ id: 'bundestag', label: 'Bundestagswahl' }]], ['es', [{ id: 'congreso', label: 'Parlamentswahl (Congreso)' }, { id: 'katalonien', label: 'Katalonien' }, { id: 'barcelona', label: 'Barcelona' }]], ['us', [{ id: 'generic-ballot', label: 'Kongresswahl 2026 (Generic Ballot)' }]]]);
 const lastRegions = new Map(), views = new Map();
 const selectionKey = () => `${selectedCountry}:${selectedRegion}`;
 const scroll = $('chart-scroll'), chart = $('chart');
 let curves = [], markers = [], dots = [], ticks = [], curveLayer;
-let scaleTimer, scaleAnimation, targetYmax;
+let scaleTimer, scaleAnimation, targetYmax, refreshTimer;
 
 function element(tag, attributes = {}, text) {
   const el = document.createElementNS(svgNS, tag);
@@ -30,7 +30,6 @@ function toggle(series, approval = false, compact = false) {
   button.type = 'button'; button.className = approval ? 'approval-toggle' : compact ? 'timeline-toggle' : 'party-toggle';
   button.dataset.series = series.id;
   button.setAttribute('aria-pressed', String(active.has(series.id)));
-  button.setAttribute('aria-label', `${series.label} ein- oder ausblenden`);
   if (approval) {
     const handle = document.createElement('span'); handle.className = 'switch'; handle.setAttribute('aria-hidden', 'true');
     button.append(handle, swatch(series.color), document.createTextNode(series.label));
@@ -54,6 +53,7 @@ function toggle(series, approval = false, compact = false) {
     active.has(series.id) ? active.delete(series.id) : active.add(series.id);
     button.setAttribute('aria-pressed', String(active.has(series.id)));
     render(previousDate, false, true);
+    if ($('chart-data').open) renderTable();
   });
   return button;
 }
@@ -63,10 +63,9 @@ const y = value => 14 + (ymax - value) / ymax * (height - 55);
 function render(firstDate = null, latest = false, animate = false) {
   if (!data) return;
   height = window.innerWidth <= 600 ? 302 : 340;
-  // One viewport always spans approximately one year, independently of screen size.
-  scale = Math.max(1, scroll.clientWidth - 12) / 365.25;
-  start = Math.min(new Date(data.points[0].date).getTime(), ...data.approval.filter(s => active.has(s.id)).map(s => new Date(s.points[0].date).getTime()), ...(data.elections || []).map(e => new Date(e.date).getTime()));
-  end = Math.max(new Date(data.points.at(-1).date).getTime(), ...data.approval.filter(s => active.has(s.id)).map(s => new Date(s.points.at(-1).date).getTime()), ...(data.elections || []).map(e => new Date(e.date).getTime()));
+  start = Date.parse(data.window.from);
+  end = Math.min(Date.parse(data.window.to), Date.parse(data.window.lastDate));
+  scale = Math.max(1, scroll.clientWidth - 12) / Math.max(1, (end - start) / DAY);
   width = Math.max(scroll.clientWidth, (end - start) / DAY * scale + 12);
   clearTimeout(scaleTimer); cancelAnimationFrame(scaleAnimation);
   targetYmax = null; ymax ??= 100;
@@ -78,7 +77,8 @@ function render(firstDate = null, latest = false, animate = false) {
   while (month.getTime() <= end) {
     const pos = x(month);
     chart.append(element('line', { x1: pos, x2: pos, y1: 14, y2: height - 41, stroke: 'var(--month-grid)' }));
-    if (scale >= 1.1 || month.getUTCMonth() % 3 === 0) chart.append(element('text', { x: pos + 3, y: height - 17 }, month.toLocaleDateString('de-DE', { month: 'short', timeZone: 'UTC' })));
+    const tickSpacing = scale * 30;
+    if (tickSpacing >= 31 || tickSpacing >= 10 && month.getUTCMonth() % 3 === 0) chart.append(element('text', { x: pos + 3, y: height - 17 }, month.toLocaleDateString('de-DE', { month: 'short', timeZone: 'UTC' })));
     if (month.getUTCMonth() === 0) chart.append(element('text', { x: pos + 3, y: height - 3, style: 'fill:var(--year);font-size:10px;font-weight:600' }, month.getUTCFullYear()));
     month.setUTCMonth(month.getUTCMonth() + 1);
   }
@@ -86,16 +86,18 @@ function render(firstDate = null, latest = false, animate = false) {
   const baseY = value => height - 41 - value / 100 * (height - 55);
   const observationDates = new Set(data.observationDates || []);
   for (const party of data.parties.filter(p => active.has(p.id))) {
-    let path = '', connected = false;
-    const points = []; curves.push(points);
+    let path = '', points = [], lastTime = -Infinity;
     for (const point of data.points) {
       const v = point.values[party.id];
-      // Connect existing averages across polling pauses, including year changes.
       if (!v) continue;
-      points.push({ time: new Date(point.date).getTime(), value: v.value });
-      path += `${connected ? 'L' : 'M'}${x(point.date).toFixed(2)},${baseY(v.value).toFixed(2)}`; connected = true;
-      if (observationDates.has(point.date)) {
-        const dot = element('circle', { cx: x(point.date), cy: y(v.value), r: 2.8, fill: party.color, 'data-observation': point.date, 'data-party': party.id, 'pointer-events': 'none' });
+      const time = Date.parse(point.date), connected = time - lastTime === DAY;
+      if (!connected) { points = []; curves.push(points); }
+      points.push({ time, value: v.value });
+      path += `${connected ? 'L' : 'M'}${x(point.date).toFixed(2)},${baseY(v.value).toFixed(2)}`;
+      lastTime = time;
+      const observation = observationDates.has(point.date);
+      if (observation || !connected) {
+        const dot = element('circle', { cx: x(point.date), cy: y(v.value), r: observation ? 2.8 : 1.4, fill: party.color, ...(observation ? { 'data-observation': point.date } : {}), 'data-party': party.id, 'pointer-events': 'none' });
         chart.append(dot); dots.push({ element: dot, value: v.value });
         markers.push({ time: new Date(point.date).getTime(), value: v.value });
       }
@@ -107,9 +109,13 @@ function render(firstDate = null, latest = false, animate = false) {
     line.append(element('title', {}, party.label)); curveLayer.append(line);
   }
   for (const series of data.approval.filter(s => active.has(s.id))) {
-    const points = series.points.filter(p => p.value !== null);
-    curves.push(points.map(p => ({ time: new Date(p.date).getTime(), value: p.value })));
-    const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.date).toFixed(2)},${baseY(p.value).toFixed(2)}`).join('');
+    let points = [], lastTime = -Infinity;
+    const path = series.points.filter(p => p.value !== null).map(p => {
+      const time = Date.parse(p.date), connected = time - lastTime === DAY;
+      if (!connected) { points = []; curves.push(points); }
+      points.push({ time, value: p.value }); lastTime = time;
+      return `${connected ? 'L' : 'M'}${x(p.date).toFixed(2)},${baseY(p.value).toFixed(2)}`;
+    }).join('');
     curveLayer.append(element('path', { d: path, fill: 'none', stroke: series.color, 'stroke-width': 1.8, 'stroke-dasharray': '5 4', 'data-line': series.id, 'vector-effect': 'non-scaling-stroke' }));
   }
   for (const election of data.elections || []) {
@@ -183,6 +189,72 @@ function updatePeriod() {
   $('period').textContent = `${label(first)} – ${label(last)}`;
 }
 function hideTooltip() { $('tooltip').hidden = true; document.getElementById('crosshair')?.setAttribute('visibility', 'hidden'); }
+function renderTable() {
+  if (!data) return;
+  const month = $('table-month').value;
+  const series = [...data.parties, ...data.approval].filter(p => active.has(p.id));
+  const days = new Map();
+  for (const point of data.points.filter(point => point.date.startsWith(month))) days.set(point.date, { ...point.values });
+  for (const line of data.approval.filter(p => active.has(p.id))) {
+    for (const point of line.points.filter(point => point.date.startsWith(month) && point.value !== null)) {
+      if (!days.has(point.date)) days.set(point.date, {});
+      days.get(point.date)[line.id] = point;
+    }
+  }
+  const table = document.createElement('table');
+  table.createCaption().textContent = '7-Tage-Durchschnitt in Prozent und Anzahl der Umfragen (n). Ein Strich steht für einen fehlenden Wert.';
+  const header = table.createTHead().insertRow();
+  for (const label of ['Datum', ...series.map(p => p.label)]) {
+    const cell = document.createElement('th'); cell.scope = 'col'; cell.textContent = label; header.append(cell);
+  }
+  const body = table.createTBody();
+  for (const [date, values] of [...days].sort(([a], [b]) => b.localeCompare(a))) {
+    if (!series.some(p => values[p.id])) continue;
+    const row = body.insertRow(), day = document.createElement('th');
+    day.scope = 'row'; day.textContent = dateLabel(date); row.append(day);
+    for (const p of series) {
+      const value = values[p.id];
+      row.insertCell().textContent = value ? `${number(value.value)} % (${value.count})` : '–';
+    }
+  }
+  if (!body.rows.length) {
+    const message = document.createElement('p'); message.textContent = 'Keine Messwerte für die gewählten Reihen in diesem Monat.';
+    $('table-wrap').replaceChildren(message);
+  } else $('table-wrap').replaceChildren(table);
+}
+
+function updateTableMonths() {
+  const select = $('table-month'), old = select.value;
+  const cursor = new Date(start), options = [];
+  while (cursor.getTime() <= end) {
+    options.unshift(new Option(cursor.toLocaleDateString('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' }), cursor.toISOString().slice(0, 7)));
+    cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+  }
+  select.replaceChildren(...options);
+  if (options.some(option => option.value === old)) select.value = old;
+  if ($('chart-data').open) renderTable();
+}
+
+function updateFeed(feed, campaign) {
+  const time = feed.fetchedAt && new Date(feed.fetchedAt).toLocaleString('de-DE', { timeZone: 'Europe/Madrid', dateStyle: 'short', timeStyle: 'short' });
+  const warnings = { failed: 'Aktualisierung fehlgeschlagen', overdue: 'Aktualisierung überfällig', refreshing: 'Aktualisierung läuft' };
+  const details = [warnings[feed.refreshStatus], time && `Letzter erfolgreicher Abruf ${time}`, feed.coverageDelayed && 'Umfrageabdeckung möglicherweise veraltet', feed.cycleClosed && 'Abgeschlossener Wahlzyklus', ['snapshot', 'cached'].includes(campaign?.mode) && 'Wahlkampf 2026 aus gespeichertem Quellenstand'];
+  $('freshness').textContent = details.filter(Boolean).join(' · ');
+  $('freshness').classList.toggle('feed-warning', feed.coverageDelayed || ['failed', 'overdue'].includes(feed.refreshStatus));
+  $('freshness').hidden = false;
+  $('updated').textContent = 'Umfragequellen werden alle 15 Minuten geprüft.';
+}
+
+function showSpainElection(election) {
+  const panel = $('spain-election');
+  panel.hidden = !election;
+  if (!election) { panel.replaceChildren(); return; }
+  const link = document.createElement('a');
+  link.href = election.sourceUrl; link.target = '_blank'; link.rel = 'noopener noreferrer';
+  link.textContent = 'Amtliches Ergebnisportal ↗';
+  const statuses = { provisional: 'Vorläufiges Ergebnis im Diagramm', final: 'Endergebnis im Diagramm' };
+  panel.replaceChildren(`Congreso · Wahl am ${dateLabel(election.date)}${statuses[election.status] ? ` · ${statuses[election.status]}` : ''} · `, link);
+}
 function tooltipTitle(text, position) {
   const tooltip = $('tooltip'); tooltip.replaceChildren();
   const title = document.createElement('strong'); title.textContent = text; tooltip.append(title);
@@ -190,10 +262,10 @@ function tooltipTitle(text, position) {
   tooltip.style.left = `${Math.max(48, Math.min(position + 60, $('chart-frame').clientWidth - Math.min(290, tooltip.offsetWidth) - 8))}px`;
   return tooltip;
 }
-function tooltipRow(container, series, value, detail, precision = 1) {
+function tooltipRow(container, series, value, detail, precision = 1, count) {
   const row = document.createElement('div'); row.className = 'tooltip-row';
   const label = document.createElement('span'); label.append(swatch(series.color), document.createTextNode(series.label));
-  const result = document.createElement('b'); result.textContent = `${number(value, precision)} %`; row.append(label, result); container.append(row);
+  const result = document.createElement('b'); result.textContent = `${number(value, precision)} %${count ? ` · n=${count}` : ''}`; row.append(label, result); container.append(row);
   if (detail) { const note = document.createElement('small'); note.textContent = detail; container.append(note); }
 }
 function showElection(election, position) {
@@ -216,12 +288,12 @@ function inspect(event) {
   const tooltip = tooltipTitle(dateLabel(day), position); let rows = 0;
   if (point) for (const p of data.parties.filter(p => active.has(p.id))) {
     const value = point.values[p.id];
-    if (value) { tooltipRow(tooltip, p, value.value); rows++; }
+    if (value) { tooltipRow(tooltip, p, value.value, null, 1, value.count); rows++; }
   }
   for (const s of data.approval.filter(s => active.has(s.id))) {
     const p = s.points.find(p => p.date === day);
     if (p?.value !== null && p?.value !== undefined) {
-      tooltipRow(tooltip, s, p.value, `7-Tage-Durchschnitt · ${p.count} ${p.count === 1 ? 'Umfrage' : 'Umfragen'}`); rows++;
+      tooltipRow(tooltip, s, p.value, null, 1, p.count); rows++;
     }
   }
   if (!rows) { const note = document.createElement('small'); note.textContent = 'Keine Messwerte für diesen Tag.'; tooltip.append(note); }
@@ -246,23 +318,38 @@ new ResizeObserver(() => {
 }).observe(scroll);
 
 async function load(initial = true) {
+  clearTimeout(refreshTimer);
   if (initial) { $('loading').hidden = false; $('loading').textContent = 'Die Umfragen werden geladen …'; }
   loadController?.abort();
   const controller = new AbortController(); loadController = controller;
   const region = selectedRegion, country = selectedCountry, key = selectionKey();
   try {
-    const response = await fetch(`/api/data?country=${encodeURIComponent(country)}&region=${encodeURIComponent(region)}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]) });
+    const query = new URLSearchParams({ country, region, months });
+    if (selectedFrom) query.set('from', selectedFrom);
+    const response = await fetch(`/api/data?${query}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]) });
     const result = await response.json();
+    if (controller.signal.aborted || country !== selectedCountry || region !== selectedRegion) return;
+    if (response.status === 400 && !countryRegions.get(country).some(option => option.id === region)) {
+      selectedRegion = countryRegions.get(country)[0].id;
+      writeLocation(true); switchView(); return;
+    }
     if (!response.ok) throw new Error(result.error || 'Die Daten sind derzeit nicht verfügbar.');
-    if (country !== selectedCountry || region !== selectedRegion) return;
-    const saved = views.get(key);
-    const wasLatest = data ? scroll.scrollLeft + scroll.clientWidth >= scroll.scrollWidth - 40 : saved?.latest ?? true;
-    const previousDate = data ? start + scroll.scrollLeft / scale * DAY : saved?.firstDate ?? null;
+    updateFeed(result.feed, result.campaign);
+    if (result.feed.refreshStatus === 'refreshing') refreshTimer = setTimeout(() => { if (!document.hidden) void load(false); }, 5000);
+    if (!initial && data?.fetchedAt === result.fetchedAt && JSON.stringify(data.elections) === JSON.stringify(result.elections) && data.campaign?.mode === result.campaign?.mode) {
+      data.feed = result.feed; data.stale = result.stale;
+      return;
+    }
+    const firstLoad = !data;
     data = result;
-    if (initial) {
+    if (selectedFrom && selectedFrom !== data.window.from) { selectedFrom = data.window.from; writeLocation(true); }
+    if (firstLoad) {
       active.clear();
       for (const id of selections.get(key) || data.parties.map(p => p.id)) active.add(id);
     }
+    $('period-previous').disabled = data.window.from <= data.window.firstDate;
+    $('period-next').disabled = data.window.from >= data.window.latestFrom;
+    $('period-latest').disabled = !selectedFrom;
     if (data.regions) {
       countryRegions.set(country, data.regions);
       $('region').replaceChildren(...data.regions.map(r => { const option = document.createElement('option'); option.value = r.id; option.textContent = r.label; return option; }));
@@ -278,8 +365,7 @@ async function load(initial = true) {
     $('source-credits').hidden = !data.sources?.length;
     $('data-note').textContent = data.dataNote || ''; $('data-note').hidden = !data.dataNote;
     $('measurement-note').textContent = data.measurementNote || ''; $('measurement-note').hidden = !data.measurementNote;
-    $('axis-label').textContent = data.axisLabel || 'Umfragewert in %';
-    $('average-note').textContent = `Die Grafik zeigt für ${country === 'de' && region === 'bundestag' ? 'Parteien sowie die Zufriedenheit mit Regierung und Bundeskanzler' : (region === 'barcelona' ? 'die Parteien und Antwortgruppen in ' : 'die Parteien in ') + (region === 'congreso' ? data.country.label : data.region.label)} den Durchschnitt aller Umfragen der letzten sieben Tage. Jede Umfrage wird gleich gewichtet; fehlende Werte werden ausgelassen. Vorhandene Kurvenpunkte werden auch über Umfragepausen hinweg verbunden.`;
+    $('axis-label').textContent = data.axisLabel ? `7-Tage-Durchschnitt · ${data.axisLabel}` : '7-Tage-Durchschnitt in %';
     $('legend').setAttribute('aria-label', region === 'barcelona' ? 'Parteien und Antwortgruppen ein- und ausblenden' : 'Parteien ein- und ausblenden');
     const latestParties = data.parties.filter(p => data.latestPoll?.values[p.id] > 0);
     const otherParties = data.parties.filter(p => !(data.latestPoll?.values[p.id] > 0));
@@ -289,15 +375,18 @@ async function load(initial = true) {
     $('other-parties').hidden = !otherParties.length;
     $('other-parties-legend').replaceChildren(...otherParties.map(p => toggle(p, false, true)));
     $('approval-legend').replaceChildren(...data.approval.map(p => toggle(p, true)));
-    $('status').textContent = `Letzte Umfrage: ${dateLabel(data.latestPollDate)}${data.dateBasis === 'fieldwork-end' ? ' (Befragungsende)' : ''}${data.latestPoll ? ` · ${data.latestPoll.pollster}` : ''} · ${data.pollCount.toLocaleString('de-DE')} Umfragen im Verlauf`;
+    $('latest-poll').hidden = false;
+    $('chart-data').hidden = false;
+    $('status').textContent = `Letzte Einzelumfrage ${dateLabel(data.latestPollDate)}${data.dateBasis === 'fieldwork-end' ? ' (Befragungsende)' : ''}${data.latestPoll ? ` · ${data.latestPoll.pollster}` : ''}${data.latestPoll?.sample ? ` · n=${data.latestPoll.sample.toLocaleString('de-DE')}` : ''}`;
     $('pollsters').textContent = data.pollsters?.length ? data.pollsters.join(' · ') : 'Die Liste der Umfrageinstitute wird aktualisiert …';
-    $('updated').textContent = `${data.stale ? 'Aktualisierung fehlgeschlagen · letzter erfolgreicher Abruf' : 'Daten abgerufen'}: ${new Date(data.fetchedAt).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' })} · alle 15 Minuten`;
+    showSpainElection(data.currentElection);
     $('loading').hidden = true;
-    render(previousDate, wasLatest);
+    render(null, true);
+    updateTableMonths();
     if (data.country.context !== false) void loadContext(data, () => ({ start, end, scale, width, scrollLeft: scroll.scrollLeft }));
   } catch (error) {
     if (controller.signal.aborted || country !== selectedCountry || region !== selectedRegion) return;
-    if (!initial) { $('updated').textContent = 'Aktualisierung fehlgeschlagen · die zuletzt geladenen Daten bleiben sichtbar'; return; }
+    if (!initial) { $('freshness').textContent = 'Aktualisierung fehlgeschlagen · zuletzt geladene Daten'; $('freshness').classList.add('feed-warning'); return; }
     $('status').textContent = 'Daten aktuell nicht erreichbar';
     $('loading').textContent = error.message;
     const retry = document.createElement('button'); retry.className = 'error-retry'; retry.textContent = 'Erneut laden'; retry.addEventListener('click', () => void load()); $('loading').append(retry);
@@ -306,13 +395,13 @@ async function load(initial = true) {
 function saveView() {
   if (!data) return;
   selections.set(selectionKey(), [...active]);
-  views.set(selectionKey(), { firstDate: start + scroll.scrollLeft / scale * DAY, latest: scroll.scrollLeft + scroll.clientWidth >= scroll.scrollWidth - 40 });
+  views.set(selectionKey(), { months, from: selectedFrom });
   lastRegions.set(selectedCountry, selectedRegion);
 }
 function updateCountryText() {
   const germany = selectedCountry === 'de', usa = selectedCountry === 'us';
   $('page-title').textContent = usa ? 'USA: Umfragen und Prognosemärkte' : germany ? 'Umfragewerte Parteien und Regierung' : 'Umfragewerte Parteien';
-  $('subtitle').textContent = usa ? 'Kongresswahl 2026. Nationale Wahlabsichten im 7-Tage-Durchschnitt und aktuelle Polymarket-Kurse zur Mehrheit in beiden Kammern.' : germany ? 'Alle Institute. Ein Verlauf. Parteien und Zufriedenheit im gleitenden 7-Tage-Durchschnitt.' : selectedRegion === 'barcelona' ? 'Barcelona. Kommunale Wahlabsichten aus dem städtischen Barometer im Zeitverlauf.' : 'Spanien. Alle Institute. Parteien im gleitenden 7-Tage-Durchschnitt.';
+  $('subtitle').textContent = usa ? 'Kongresswahl 2026 · Nationale Wahlabsichten und Polymarket zur Mehrheit in beiden Kammern.' : germany ? 'Parteien und Zufriedenheit im gleitenden 7-Tage-Durchschnitt.' : selectedRegion === 'barcelona' ? 'Direkte Wahlabsicht aller Befragten mit Wahlrecht im städtischen Barometer.' : 'Spanien · Parteien im gleitenden 7-Tage-Durchschnitt.';
   document.title = `${$('page-title').textContent} · ${usa ? 'USA' : germany ? 'Deutschland' : 'Spanien'}`;
   showMarkets(selectedCountry);
 }
@@ -322,26 +411,79 @@ function switchView() {
   clearTimeout(scaleTimer); cancelAnimationFrame(scaleAnimation); curveLayer = null;
   chart.replaceChildren(); $('y-axis').replaceChildren(); $('legend').replaceChildren(); $('approval-legend').replaceChildren();
   $('other-parties').hidden = true; $('other-parties-legend').replaceChildren(); $('other-parties').open = false;
+  $('latest-poll').hidden = true; $('chart-data').hidden = true; $('chart-data').open = false;
+  $('table-wrap').replaceChildren(); $('table-month').replaceChildren();
   $('additional').hidden = true;
   $('source').hidden = true; $('source-credits').replaceChildren(); $('source-credits').hidden = true;
-  $('data-note').hidden = true; $('average-note').textContent = 'Die Kurven zeigen den Durchschnitt aller Umfragen der letzten sieben Tage.';
-  $('measurement-note').hidden = true; $('axis-label').textContent = 'Umfragewert in %';
-  $('status').textContent = 'Umfragedaten werden geladen …'; $('period').textContent = 'Letzte 12 Monate';
+  $('data-note').hidden = true;
+  $('measurement-note').hidden = true; $('axis-label').textContent = '7-Tage-Durchschnitt in %';
+  $('status').textContent = 'Umfragedaten werden geladen …'; $('period').textContent = '';
+  $('freshness').hidden = true; showSpainElection(null);
+  $('period-months').value = months;
+  for (const id of ['period-previous', 'period-next', 'period-latest']) $(id).disabled = true;
   $('pollsters').textContent = 'Die Umfrageinstitute werden geladen …'; $('updated').textContent = 'Daten werden geladen …'; hideTooltip();
   updateCountryText();
   void load();
 }
+
+function writeLocation(replace = false) {
+  const url = new URL(location.href);
+  for (const [key, value] of [['country', selectedCountry], ['region', selectedRegion], ['months', months], ['from', selectedFrom]]) {
+    if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
+  }
+  if (url.href !== location.href) history[replace ? 'replaceState' : 'pushState'](null, '', url);
+}
+
+function populateRegions() {
+  const regions = countryRegions.get(selectedCountry);
+  const options = regions.map(r => new Option(r.label, r.id));
+  if (!regions.some(r => r.id === selectedRegion)) options.push(new Option('Wahlgebiet wird geladen …', selectedRegion));
+  $('region').replaceChildren(...options);
+  $('region').value = selectedRegion; $('region').disabled = false;
+}
+
+function readLocation() {
+  const query = new URLSearchParams(location.search);
+  selectedCountry = countryRegions.has(query.get('country')) ? query.get('country') : 'de';
+  const region = query.get('region');
+  selectedRegion = /^[a-z-]+$/.test(region || '') ? region : countryRegions.get(selectedCountry)[0].id;
+  months = ['3', '12', '60'].includes(query.get('months')) ? query.get('months') : '12';
+  const from = query.get('from');
+  selectedFrom = /^\d{4}-\d{2}-\d{2}$/.test(from || '') && Number.isFinite(Date.parse(from)) && new Date(from).toISOString().slice(0, 10) === from ? from : null;
+  $('country').value = selectedCountry;
+  populateRegions(); switchView();
+}
+
+function switchRegion() {
+  const saved = views.get(selectionKey());
+  months = saved?.months || '12'; selectedFrom = saved?.from || null;
+  writeLocation(); switchView();
+}
+
+function pagePeriod(offset) {
+  const date = new Date(data.window.from);
+  date.setUTCMonth(date.getUTCMonth() + offset);
+  const month = date.toISOString().slice(0, 10);
+  selectedFrom = month < data.window.latestFrom ? month : null;
+  writeLocation(); void load();
+}
+
 $('region').addEventListener('change', () => {
-  saveView(); selectedRegion = $('region').value; switchView();
+  saveView(); selectedRegion = $('region').value; switchRegion();
 });
 $('country').addEventListener('change', () => {
   saveView(); selectedCountry = $('country').value;
   const regions = countryRegions.get(selectedCountry);
   selectedRegion = lastRegions.get(selectedCountry) || regions[0].id;
-  $('region').replaceChildren(...regions.map(r => { const option = document.createElement('option'); option.value = r.id; option.textContent = r.label; return option; }));
-  $('region').value = selectedRegion; $('region').disabled = false;
-  switchView();
+  populateRegions(); switchRegion();
 });
-updateCountryText();
-void load();
+$('period-months').addEventListener('change', event => { months = event.target.value; writeLocation(); void load(); });
+$('period-previous').addEventListener('click', () => pagePeriod(-Number(months)));
+$('period-next').addEventListener('click', () => pagePeriod(Number(months)));
+$('period-latest').addEventListener('click', () => { selectedFrom = null; writeLocation(); void load(); });
+$('chart-data').addEventListener('toggle', () => { if ($('chart-data').open) renderTable(); });
+$('table-month').addEventListener('change', renderTable);
+window.addEventListener('popstate', () => { saveView(); readLocation(); });
+$('latest-poll').open = !window.matchMedia('(max-width: 600px)').matches;
+readLocation();
 setInterval(() => { if (!document.hidden && data) void load(false); }, 15 * 60 * 1000);
