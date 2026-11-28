@@ -19,7 +19,8 @@
 .election-news li { border-top: 1px solid var(--border); padding: 9px 0; }
 .election-news li div { color: var(--muted); font-size: 12px; margin-bottom: 3px; }
 .election-news li a { font-size: 14px; line-height: 1.4; }
-#x-feed iframe { border: 0; width: 100%; height: 550px; margin-top: 9px; }
+#x-feed iframe { display: block; border: 0; width: 100%; height: 1px; }
+#x-feed iframe.is-ready { height: 550px; margin-top: 9px; }
 @media (max-width: 800px) {
   .election-layout { grid-template-columns: minmax(0, 1fr); }
   .election-intro { padding-top: 23px; }

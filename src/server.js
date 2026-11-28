@@ -96,7 +96,7 @@ async function refreshMarkets() {
 }
 
 const electionNews = createElectionNews();
-const files = { '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'], '/wahlabend/x': ['wahlabend-x.html', 'text/html'] };
+const files = { '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'], '/wahlabend/x': ['wahlabend-x.html', 'text/html'], '/wahlabend-x.js': ['wahlabend-x.js', 'text/javascript'] };
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const path = url.pathname;
@@ -105,7 +105,7 @@ const server = createServer(async (request, response) => {
   const defaultPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'";
   const xHosts = 'https://platform.x.com https://platform.twitter.com https://syndication.x.com https://syndication.twitter.com';
   if (path === '/wahlabend/x') {
-    response.setHeader('Content-Security-Policy', `default-src 'none'; script-src https://platform.x.com https://platform.twitter.com; frame-src ${xHosts}; connect-src ${xHosts}; style-src 'unsafe-inline'; img-src https://pbs.twimg.com data:; frame-ancestors 'self'; base-uri 'none'`);
+    response.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'self' https://platform.x.com https://platform.twitter.com; frame-src ${xHosts}; connect-src ${xHosts}; style-src 'unsafe-inline'; img-src https://pbs.twimg.com data:; frame-ancestors 'self'; base-uri 'none'`);
   } else {
     const framePolicy = path === '/wahlabend' || path === '/wahlabend/' ? "; frame-src 'self' https://generales29n.com" : '';
     response.setHeader('Content-Security-Policy', defaultPolicy + framePolicy);

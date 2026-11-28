@@ -12,6 +12,8 @@ const updateInterval = 60_000;
 const $ = id => document.getElementById(id);
 const resultsFrame = $('results-frame');
 const buttons = [...document.querySelectorAll('[data-result]')];
+const xStatus = $('x-status');
+let xFrame, xTimeout;
 let currentView = 'congreso', manualView = false, newsRequest, latestNews = '', newsStatus = '';
 
 function showResults(name) {
@@ -98,13 +100,26 @@ for (const button of buttons) button.addEventListener('click', () => {
   showResults(button.dataset.result);
 });
 $('x-load').addEventListener('click', () => {
-  const container = $('x-feed');
-  const frame = document.createElement('iframe');
-  frame.title = 'Meldungen des spanischen Innenministeriums auf X';
-  frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
-  frame.src = '/wahlabend/x';
-  container.replaceChildren(frame);
+  clearTimeout(xTimeout);
+  xFrame = document.createElement('iframe');
+  xFrame.title = 'Meldungen des spanischen Innenministeriums auf X';
+  xFrame.tabIndex = -1;
+  xFrame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+  xFrame.src = '/wahlabend/x';
+  $('x-feed').replaceChildren(xFrame);
+  xStatus.hidden = false;
+  xStatus.textContent = 'X-Feed wird geladen …';
   $('x-load').textContent = 'X-Feed aktualisieren';
+  xTimeout = setTimeout(() => {
+    xStatus.textContent = 'X hat den Feed noch nicht angezeigt. Die Meldungen findest Du über den Link unten.';
+  }, 8_000);
+});
+window.addEventListener('message', event => {
+  if (!xFrame || event.source !== xFrame.contentWindow || event.origin !== 'null' || event.data !== 'x-timeline-ready') return;
+  clearTimeout(xTimeout);
+  xFrame.classList.add('is-ready');
+  xFrame.removeAttribute('tabindex');
+  xStatus.hidden = true;
 });
 
 function update() { updateElectionPhase(); void updateNews(); }
