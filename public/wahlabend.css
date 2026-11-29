@@ -36,8 +36,6 @@
 .election-schedule [aria-current] { font-weight: 700; }
 .election-schedule [aria-current] time { color: var(--link); }
 #zeitplan h3 { margin-top: 18px; font-size: 14px; }
-#x-feed iframe { display: block; border: 0; width: 100%; height: 1px; }
-#x-feed iframe.is-ready { height: 550px; margin-top: 9px; }
 @media (max-width: 800px) {
   .election-layout { grid-template-columns: minmax(0, 1fr); }
   .election-intro { padding-top: 23px; }

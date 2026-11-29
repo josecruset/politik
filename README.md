@@ -6,7 +6,7 @@ Wie verändert sich die politische Stimmung in Deutschland, Spanien und den USA?
 
 ## Spaniens Wahlabend am 29. November 2026
 
-**[Wahlabend öffnen](https://politik.cruset.com/wahlabend)**. Elecciones 29N zeigt Ergebnisse für Congreso und Senado, den Vergleich mit 2023, Wahlbeteiligung, Provinzkarte und Mehrheitssimulator mit Daten des spanischen Innenministeriums. Für Gemeindeergebnisse kannst Du Favoriten im Browser speichern. Der Zeitplan zeigt die amtlichen Veröffentlichungszeiten und Pressebriefings. Die Seite lädt Wahlnachrichten aus den öffentlichen RSS-Feeds von RTVE und La Moncloa. Den X-Feed des Innenministeriums kannst Du auf Wunsch laden.
+**[Wahlabend öffnen](https://politik.cruset.com/wahlabend)**. Elecciones 29N zeigt Ergebnisse für Congreso und Senado, den Vergleich mit 2023, Wahlbeteiligung, Provinzkarte und Mehrheitssimulator mit Daten des spanischen Innenministeriums. Für Gemeindeergebnisse kannst Du Favoriten im Browser speichern. Der Zeitplan zeigt die amtlichen Veröffentlichungszeiten und Pressebriefings. Die Seite lädt Wahlnachrichten aus den öffentlichen RSS-Feeds von RTVE und La Moncloa. Bei den amtlichen Meldungen findest Du den Direktlink zum Innenministerium auf X.
 
 ## Die Anwendung nutzen
 

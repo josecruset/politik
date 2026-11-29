@@ -14,8 +14,6 @@ const resultsFrame = $('results-frame');
 const buttons = [...document.querySelectorAll('[data-result]')];
 const seatComparison = $('sitzvergleich');
 const schedule = [...document.querySelectorAll('.election-schedule time')].map(time => ({ time, date: Date.parse(time.dateTime) }));
-const xStatus = $('x-status');
-let xFrame, xTimeout;
 let currentView = 'congreso', manualView = false, newsRequest;
 const newsSignatures = new Map();
 const municipalityPicker = $('municipality-picker');
@@ -205,29 +203,6 @@ for (const button of buttons) button.addEventListener('click', () => {
 });
 $('seat-comparison-link').addEventListener('click', openSeatComparison);
 if (window.location.hash === '#sitzvergleich') openSeatComparison();
-$('x-load').addEventListener('click', () => {
-  clearTimeout(xTimeout);
-  xFrame = document.createElement('iframe');
-  xFrame.title = 'Meldungen des spanischen Innenministeriums auf X';
-  xFrame.tabIndex = -1;
-  xFrame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
-  xFrame.src = '/wahlabend/x';
-  $('x-feed').replaceChildren(xFrame);
-  xStatus.hidden = false;
-  xStatus.textContent = 'X-Feed wird geladen …';
-  $('x-load').textContent = 'X-Feed aktualisieren';
-  xTimeout = setTimeout(() => {
-    xStatus.textContent = 'X hat den Feed noch nicht angezeigt. Die Meldungen findest Du über den Link unten.';
-  }, 8_000);
-});
-window.addEventListener('message', event => {
-  if (!xFrame || event.source !== xFrame.contentWindow || event.origin !== 'null' || event.data !== 'x-timeline-ready') return;
-  clearTimeout(xTimeout);
-  xFrame.classList.add('is-ready');
-  xFrame.removeAttribute('tabindex');
-  xStatus.hidden = true;
-});
-
 function update() { updateElectionPhase(); updateSchedule(); void updateNews(); }
 update();
 setInterval(update, updateInterval);
