@@ -109,7 +109,7 @@ async function refreshTurnout() {
   const [, data] = await Promise.all([turnout.refresh(), electionProvider.national()]);
   if (data) providerTurnout = data.turnout;
 }
-const files = { '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend-overview.js': ['wahlabend-overview.js', 'text/javascript'], '/wahlabend-extras.js': ['wahlabend-extras.js', 'text/javascript'], '/wahlabend-streams.js': ['wahlabend-streams.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'] };
+const files = { '/wahlabend-social-20261129.png': ['wahlabend-social-20261129.png', 'image/png'], '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend-overview.js': ['wahlabend-overview.js', 'text/javascript'], '/wahlabend-extras.js': ['wahlabend-extras.js', 'text/javascript'], '/wahlabend-streams.js': ['wahlabend-streams.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'] };
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const path = url.pathname;
@@ -206,7 +206,7 @@ const server = createServer(async (request, response) => {
     if (!files[path]) { response.writeHead(404); return response.end('Nicht gefunden'); }
     const [file, type] = files[path];
     const body = await readFile(`${publicDir}${file}`);
-    response.setHeader('Content-Type', `${type}; charset=utf-8`);
+    response.setHeader('Content-Type', type === 'image/png' ? type : `${type}; charset=utf-8`);
     response.setHeader('Cache-Control', 'no-cache');
     response.end(request.method === 'HEAD' ? undefined : body);
   } catch (error) { console.error(error.message); response.writeHead(500); response.end('Interner Fehler'); }

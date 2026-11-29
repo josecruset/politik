@@ -1,4 +1,9 @@
-.election-intro { padding: 38px 0 21px; }
+.election-intro { padding: 0 0 21px; }
+.election-hero .election-banner-title { margin-bottom: 0; }
+.election-hero .election-banner-description { margin-bottom: 0; max-width: 48ch; }
+.election-page .election-hero a.election-banner-cta { color: #202e2e; text-decoration: none; }
+.election-page .election-banner-cta:hover { background: #ffe39a; }
+.election-hero:hover { border-color: #526b68; box-shadow: 0 8px 28px #152d3518; }
 .election-intro .eyebrow { margin-bottom: 10px; }
 .election-intro .subtitle { margin-top: 9px; }
 .election-links, .result-controls { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -87,7 +92,6 @@
 #zeitplan h3 { margin-top: 18px; font-size: 14px; }
 @media (max-width: 800px) {
   .election-layout { grid-template-columns: minmax(0, 1fr); }
-  .election-intro { padding-top: 23px; }
 }
 @media (max-width: 450px) {
   .election-panel { padding-inline: 11px; }
