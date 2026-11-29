@@ -16,7 +16,7 @@ const resultsFrame = $('results-frame');
 const buttons = [...document.querySelectorAll('[data-result]')];
 const seatComparison = $('sitzvergleich');
 const schedule = [...document.querySelectorAll('.election-schedule time')].map(time => ({ time, date: Date.parse(time.dateTime) }));
-let currentView = 'congreso', manualView = false, newsRequest;
+let currentView = 'congreso', manualView = false, newsRequest, xPostsRequest;
 const newsSignatures = new Map();
 const municipalityPicker = $('municipality-picker');
 const municipalities = new Map([...municipalityPicker.options].filter(option => option.value).map(option => [option.value, option]));
@@ -193,7 +193,7 @@ function showNews(id, items) {
     const link = document.createElement('a');
     link.href = item.url;
     link.textContent = item.title;
-    link.lang = 'es';
+    if (id !== 'election-x-posts') link.lang = 'es';
     link.target = '_blank';
     link.rel = 'noopener';
     entry.append(details, link);
@@ -236,13 +236,37 @@ async function updateNews() {
   }
 }
 
+async function updateXPosts() {
+  if (document.hidden || xPostsRequest) return;
+  xPostsRequest = true;
+  try {
+    const response = await fetch('/api/wahlabend/x', { cache: 'no-store', signal: AbortSignal.timeout(12_000) });
+    if (!response.ok) throw new Error('X-Feed nicht erreichbar');
+    const { items, fetchedAt } = await response.json();
+    if (!fetchedAt) {
+      setNewsStatus('x-posts-status', 'Noch keine Beiträge verfügbar.');
+      return;
+    }
+    showNews('election-x-posts', items);
+    const last = new Date(fetchedAt).toLocaleString('de-DE', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const status = items.length ? 'Suchtreffer mit Links zu den Originalbeiträgen.' : 'Keine passenden Beiträge gefunden.';
+    setNewsStatus('x-posts-status', `${status} Letzte Aktualisierung: ${last} Uhr.`);
+  } catch {
+    if (!$('election-x-posts').childElementCount) {
+      setNewsStatus('x-posts-status', 'Beiträge sind vorübergehend nicht verfügbar.');
+    }
+  } finally {
+    xPostsRequest = false;
+  }
+}
+
 for (const button of buttons) button.addEventListener('click', () => {
   manualView = true;
   showResults(button.dataset.result);
 });
 $('seat-comparison-link').addEventListener('click', openSeatComparison);
 if (window.location.hash === '#sitzvergleich') openSeatComparison();
-function update() { updateElectionPhase(); updateSchedule(); void updateNews(); void updateOverview(); }
+function update() { updateElectionPhase(); updateSchedule(); void updateNews(); void updateOverview(); void updateXPosts(); }
 update();
 setInterval(update, updateInterval);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
