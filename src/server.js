@@ -13,6 +13,7 @@ import { fetchPolymarket, marketStatus, marketsResolved, MARKET_TTL } from './po
 import { feedStatus, pollWindow, REFRESH_INTERVAL as ttl } from './feed-status.js';
 import { createElectionNews } from './election-news.js';
 import { createElectionResults, electionPollComparison } from './election-results.js';
+import { createElectionXFeed } from './election-x.js';
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
 const cacheDir = process.env.DATA_DIR || fileURLToPath(new URL('../data/', import.meta.url));
@@ -98,6 +99,7 @@ async function refreshMarkets() {
 
 const electionNews = createElectionNews();
 const electionResults = await createElectionResults(cacheDir);
+const electionXFeed = await createElectionXFeed(cacheDir);
 const files = { '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend-overview.js': ['wahlabend-overview.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'] };
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
@@ -108,8 +110,9 @@ const server = createServer(async (request, response) => {
   const framePolicy = path === '/wahlabend' || path === '/wahlabend/' ? '; frame-src https://generales29n.com' : '';
   response.setHeader('Content-Security-Policy', defaultPolicy + framePolicy);
   response.setHeader('X-Robots-Tag', 'noindex, nofollow');
-  if (!['GET', 'HEAD'].includes(request.method)) { response.writeHead(405, { Allow: 'GET, HEAD' }); return response.end(); }
   try {
+    if (path === '/api/wahlabend/x') return await electionXFeed(request, response);
+    if (!['GET', 'HEAD'].includes(request.method)) { response.writeHead(405, { Allow: 'GET, HEAD' }); return response.end(); }
     if (path === '/healthz') {
       response.setHeader('Content-Type', 'application/json');
       response.setHeader('Cache-Control', 'no-store');
@@ -190,7 +193,7 @@ const server = createServer(async (request, response) => {
   } catch (error) { console.error(error.message); response.writeHead(500); response.end('Interner Fehler'); }
 });
 server.requestTimeout = 60000;
-server.listen(Number(process.env.PORT || 3000), '0.0.0.0', () => console.log('Politik läuft auf Port', process.env.PORT || 3000));
+server.listen(Number(process.env.PORT || 3000), '0.0.0.0', () => console.log('Politik läuft auf Port', server.address().port));
 void refresh();
 void electionResults.refresh();
 setInterval(electionResults.refresh, 15_000).unref();
