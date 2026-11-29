@@ -18,7 +18,7 @@ const sources = {
     title: 'Amtliche Pressebriefings',
     description: 'Informationen zur Wahlbeteiligung und zu vorläufigen Ergebnissen direkt von der Wahlorganisation. Briefings um 10:30, 14:30, 18:30 und etwa 22:30 Uhr (Madrid), auf Spanisch.',
     notice: 'Die Übertragung öffnet im amtlichen Wahlportal in einem neuen Tab. Zwischen den Terminen läuft dort möglicherweise kein Stream.',
-    url: 'https://resultados.29neleccionesgenerales.es/',
+    url: 'https://resultados.29neleccionesgenerales.es/prensa',
     link: 'Amtliche Pressebriefings öffnen',
   },
 };
