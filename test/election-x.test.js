@@ -25,11 +25,11 @@ test('Wahlabend X authenticates uploads, keeps valid direct links and restores t
   const id = snowflake(1);
   const otherId = snowflake(2);
   const payload = JSON.stringify({ items: [
-    { title: 'Auszählung läuft', url: `https://twitter.com/Interior/status/${id}?s=20` },
-    { title: 'Duplikat', url: `https://x.com/Interior/status/${id}` },
-    { title: 'Andere Domain', url: `https://x.com.example.org/Interior/status/${otherId}` },
-    { title: 'Profilseite', url: 'https://x.com/Interior' },
-    { title: 'Zu alt', url: `https://x.com/Interior/status/${snowflake(24 * 8)}` },
+    { title: 'Hace 1 hora · Empieza el escrutinio en España', url: `https://twitter.com/Interior/status/${id}?s=20` },
+    { title: 'Recuento de votos en España', url: `https://x.com/Interior/status/${id}` },
+    { title: 'Elecciones en España', url: `https://x.com.example.org/Interior/status/${otherId}` },
+    { title: 'Escrutinio en España', url: 'https://x.com/Interior' },
+    { title: 'Elecciones en España', url: `https://x.com/Interior/status/${snowflake(25)}` },
   ] });
   assert.equal((await call(feed, 'POST', {}, payload)).status, 401);
   assert.deepEqual(JSON.parse((await call(feed, 'GET')).body), { fetchedAt: null, items: [] });
@@ -43,7 +43,7 @@ test('Wahlabend X authenticates uploads, keeps valid direct links and restores t
   assert.equal(items.length, 1);
   assert.equal(items[0].url, `https://x.com/Interior/status/${id}`);
   assert.equal(items[0].source, '@Interior');
-  assert.equal(items[0].title, 'Auszählung läuft');
+  assert.equal(items[0].title, 'Empieza el escrutinio en España');
   assert.equal((await call(feed, 'HEAD')).body, undefined);
 });
 
@@ -92,16 +92,18 @@ test('Wahlabend X validates the worker envelope and JSON content type before wri
 
 test('Wahlabend X accepts 30 posts and 400 Unicode characters, merges IDs and bounds the saved feed', async t => {
   const { directory, feed } = await fixture(t);
-  const items = Array.from({ length: 30 }, (_, i) => ({ url: `https://x.com/Interior/status/${snowflake(i + 2)}`, title: '🗳'.repeat(400) }));
+  const titleStart = 'Escrutinio en España ';
+  const title = titleStart + '🗳'.repeat(400 - titleStart.length);
+  const items = Array.from({ length: 30 }, (_, i) => ({ url: `https://x.com/Interior/status/${snowflake((i+2)/2)}`, title }));
   // Match Python json.dumps with its default ASCII escaping for supplementary characters.
   const workerBody = JSON.stringify({ items }).replaceAll('🗳', '\\ud83d\\uddf3');
   assert.equal((await call(feed, 'POST', auth, workerBody)).status, 204);
-  const newest = { url: `https://x.com/Interior/status/${snowflake(1)}`, title: 'Neuer Stand' };
-  assert.equal((await call(feed, 'POST', auth, JSON.stringify({ items: [newest, { ...items[0], title: 'Aktualisiert' }] }))).status, 204);
+  const newest = { url: `https://x.com/Interior/status/${snowflake(0.5)}`, title: 'Últimos votos en España' };
+  assert.equal((await call(feed, 'POST', auth, JSON.stringify({ items: [newest, { ...items[0], title: 'Nuevo escrutinio en España' }] }))).status, 204);
   const stored = JSON.parse(await readFile(join(directory, 'wahlabend-x.json'), 'utf8'));
   assert.equal(stored.items.length, 30);
-  assert.equal(stored.items[0].title, 'Neuer Stand');
-  assert.equal(stored.items[1].title, 'Aktualisiert');
+  assert.equal(stored.items[0].title, 'Últimos votos en España');
+  assert.equal(stored.items[1].title, 'Nuevo escrutinio en España');
   assert.equal([...stored.items[2].title].length, 400);
   assert.equal((await call(feed, 'POST', auth, '{"items":[]}')).status, 204);
   const restarted = await createElectionXFeed(directory);
@@ -114,11 +116,30 @@ test('Wahlabend X serializes parallel updates and recovers after an unsuccessful
   await assert.rejects(call(feed, 'POST', auth, '{"items":[]}'));
   assert.deepEqual(JSON.parse((await call(feed, 'GET')).body), { fetchedAt: null, items: [] });
   await rm(join(directory, 'wahlabend-x.json.tmp'), { recursive: true });
-  const updates = Array.from({ length: 5 }, (_, i) => ({ url: `https://x.com/Interior/status/${snowflake(i + 1)}`, title: `Stand ${i}` }));
+  const updates = Array.from({ length: 5 }, (_, i) => ({ url: `https://x.com/Interior/status/${snowflake(i + 1)}`, title: `Escrutinio en España ${i}` }));
   const results = await Promise.all(updates.map(item => call(feed, 'POST', auth, JSON.stringify({ items: [item] }))));
   assert.ok(results.every(result => result.status === 204));
   assert.equal(JSON.parse((await call(feed, 'GET')).body).items.length, 5);
   await writeFile(join(directory, 'wahlabend-x.token'), `${'ab'.repeat(32)}\n`);
   assert.equal((await call(feed, 'POST', auth, '{"items":[]}')).status, 401);
   assert.equal((await call(feed, 'POST', { ...auth, authorization: `Bearer ${'ab'.repeat(32)}` }, '{"items":[]}')).status, 204);
+});
+
+test('Wahlabend X excludes misplaced and day-old hits already present in the saved feed', async t => {
+  const { directory } = await fixture(t);
+  const samples = [
+    ['NickHarrisFWST', 1, 'Cowboys inactives vs. Eagles'],
+    ['AntiburocraciaC', 2, 'Testimoni del judici del procés a Sant Just Desvern'],
+    ['otro', 3, 'Elecciones generales en Perú'],
+    ['interiorgob', 4, 'Apertura de colegios electorales y participación'],
+    ['vecino', 5, 'Votació a Cornellà de Llobregat'],
+    ['politica', 25, 'Escrutinio de las elecciones en España'],
+  ];
+  const items = samples.map(([account, age, title]) => ({ url: `https://x.com/${account}/status/${snowflake(age)}`, title }));
+  await writeFile(join(directory, 'wahlabend-x.json'), JSON.stringify({ fetchedAt: new Date().toISOString(), items }));
+  const feed = await createElectionXFeed(directory);
+  assert.deepEqual(JSON.parse((await call(feed, 'GET')).body).items.map(item => item.source), ['@interiorgob', '@vecino']);
+  assert.equal((await call(feed, 'POST', auth, JSON.stringify({ items }))).status, 204);
+  const saved = JSON.parse(await readFile(join(directory, 'wahlabend-x.json'), 'utf8'));
+  assert.deepEqual(saved.items.map(item => item.source), ['@interiorgob', '@vecino']);
 });

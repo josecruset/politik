@@ -244,13 +244,13 @@ async function updateXPosts() {
     if (!response.ok) throw new Error('X-Feed nicht erreichbar');
     const { items, fetchedAt } = await response.json();
     if (!fetchedAt) {
-      setNewsStatus('x-posts-status', 'Noch keine Beiträge verfügbar.');
+      setNewsStatus('x-posts-status', 'Noch keine X-Beiträge zur Wahl aus den letzten 24 Stunden verfügbar.');
       return;
     }
     showNews('election-x-posts', items);
     const last = new Date(fetchedAt).toLocaleString('de-DE', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    const status = items.length ? 'Suchtreffer mit Links zu den Originalbeiträgen.' : 'Keine passenden Beiträge gefunden.';
-    setNewsStatus('x-posts-status', `${status} Letzte Aktualisierung: ${last} Uhr.`);
+    const status = items.length ? 'X-Beiträge zur Wahl aus den letzten 24 Stunden.' : 'Keine passenden X-Beiträge zur Wahl aus den letzten 24 Stunden gefunden.';
+    setNewsStatus('x-posts-status', `${status} Letzter erfolgreicher Suchlauf: ${last} Uhr.`);
   } catch {
     if (!$('election-x-posts').childElementCount) {
       setNewsStatus('x-posts-status', 'Beiträge sind vorübergehend nicht verfügbar.');

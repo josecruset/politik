@@ -4,10 +4,19 @@ import { join } from 'node:path';
 
 const hosts = new Set(['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com', 'mobile.twitter.com']);
 const epoch = 1288834974657n;
-const week = 7 * 24 * 60 * 60 * 1000;
+const day = 24 * 60 * 60 * 1000;
+const officialAccounts = new Set(['interiorgob', 'desdelamoncloa']);
+const electionTerms = /\b(?:eleccion(?:es)?|eleccio(?:ns)?|escrutini(?:o)?|recuento|recompte|votaci(?:on(?:es)?|o(?:ns)?)|votos?|vots?|sufragio|participaci(?:on|o) electoral|urnas?|urnes|colegios? electorales?|col[· ]legis? electorals?)\b/;
+const electionScope = /\b(?:29n|29 de noviembre|29 de novembre|espana|espanya|congreso de los diputados|congres dels diputats|castelldefels|sant just desvern|cornella de llobregat)\b/;
+const relativeAgePrefix = /^\s*(?:hace\s+\d+[.,]?\d*\s+(?:segundos?|minutos?|horas?|d[ií]as?)|ayer|hoy)\s*[·•]\s*/i;
 const maxItems = 30;
 // Python's default JSON encoder can use 12 bytes per Unicode code point.
 const maxBody = 160 * 1024;
+
+function isElectionPost(title, account) {
+  const text = title.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  return electionTerms.test(text) && (officialAccounts.has(account.toLowerCase()) || electionScope.test(text));
+}
 
 function normalizePosts(items, now) {
   const posts = new Map();
@@ -19,9 +28,10 @@ function normalizePosts(items, now) {
     if (!match) continue;
     const [, account, id] = match;
     const timestamp = Number((BigInt(id) >> 22n) + epoch);
-    if (timestamp < now - week || timestamp > now) continue;
-    const title = [...item.title.replace(/\s+/g, ' ').trim()].slice(0, 400).join('');
-    if (!title || posts.has(id)) continue;
+    if (timestamp < now - day || timestamp > now) continue;
+    const snippet = item.title.replace(relativeAgePrefix, '').replace(/\s+/g, ' ').trim();
+    const title = [...snippet].slice(0, 400).join('');
+    if (!isElectionPost(title, account) || posts.has(id)) continue;
     posts.set(id, { url: `https://x.com/${account}/status/${id}`, title, time: new Date(timestamp).toISOString(), source: `@${account}` });
   }
   return [...posts.values()].sort((a, b) => b.time.localeCompare(a.time)).slice(0, maxItems);

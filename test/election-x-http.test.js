@@ -47,7 +47,7 @@ test('Wahlabend X HTTP route accepts the worker POST while preserving reads and 
   assert.equal(anonymous.status, 401);
   await anonymous.arrayBuffer();
   const id = ((BigInt(Date.now() - 3600000) - 1288834974657n) << 22n).toString();
-  const item = { url: `https://x.com/Interior/status/${id}`, title: 'Testmeldung' };
+  const item = { url: `https://x.com/Interior/status/${id}`, title: 'Elecciones en España' };
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
   for (const items of [[item], []]) {
     const uploaded = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ items }) });

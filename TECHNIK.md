@@ -123,7 +123,7 @@ Der Ticker ordnet La-Moncloa-Schlagzeilen auf Deutsch ein und verlinkt die spani
 
 ### Upload für X-Beiträge
 
-`/api/wahlabend/x` erlaubt öffentliche GET- und HEAD-Abrufe. Der vorbereitete Hermes-Job `politik-wahlsuche-x` sendet per HTTPS-POST mit `Authorization: Bearer <Token>` und `Content-Type: application/json` bis zu 30 Einträge der Form `{"items":[{"url":"https://x.com/<account>/status/<id>","title":"…"}]}`. Titel dürfen bis zu 400 Unicode-Zeichen enthalten. Ein erfolgreicher Upload liefert HTTP 204. Eine leere Liste aktualisiert den Zeitstempel und lässt vorhandene Beiträge im Feed. Doppelte Post-IDs und Beiträge außerhalb des Sieben-Tage-Fensters werden herausgefiltert. Der Feed wird atomar als `/data/wahlabend-x.json` gespeichert.
+`/api/wahlabend/x` erlaubt öffentliche GET- und HEAD-Abrufe. Der Hermes-Job `politik-wahlsuche-x` sucht über Yahoo in SearXNG und sendet per HTTPS-POST mit `Authorization: Bearer <Token>` und `Content-Type: application/json` bis zu 30 Einträge der Form `{"items":[{"url":"https://x.com/<account>/status/<id>","title":"…"}]}`. Titel dürfen bis zu 400 Unicode-Zeichen enthalten. Ein erfolgreicher Upload liefert HTTP 204. Eine leere Liste aktualisiert den Zeitstempel und lässt weiterhin passende Beiträge im Feed. Beim Schreiben und Lesen berücksichtigt die API nur Beiträge der letzten 24 Stunden mit Wahlbezug in Spanien oder in den ausgewählten Gemeinden. Sie verwendet die Zeit aus der X-Post-ID und fasst doppelte Post-IDs zusammen. Der Feed wird atomar als `/data/wahlabend-x.json` gespeichert.
 
 Der gemeinsame Token besteht aus genau 64 kleinen Hex-Zeichen. Bei einem bereits eingerichteten Hermes-Job liegt er im Feld `token` der Datei `${HERMES_HOME:-$HOME/.hermes}/scripts/hermes-wahlsuche.json` des Hermes-Benutzers. Auf Staging wird derselbe Wert als `/data/wahlabend-x.token` mit Modus 600 hinterlegt. Der Upload-Handler liest diese Datei bei jedem POST neu. Der folgende Befehl übernimmt den Token aus einer geschützten Datei, ohne ihn als Argument zu übergeben:
 
@@ -131,7 +131,7 @@ Der gemeinsame Token besteht aus genau 64 kleinen Hex-Zeichen. Bei einem bereits
 ssh staging 'docker exec -i politik-app sh -c "umask 077 && cat > /data/wahlabend-x.token.tmp && chmod 600 /data/wahlabend-x.token.tmp && mv /data/wahlabend-x.token.tmp /data/wahlabend-x.token"' < /pfad/zum/token
 ```
 
-Ohne gültigen Token antwortet POST mit HTTP 401. Ein falscher Content-Type liefert 415, ungültiges JSON oder ein ungültiges Format 400 und ein Body über 160 KiB 413. Der Hermes-Job auf Inbox24 bleibt pausiert, während der Google-HTTP-403 über SearXNG separat untersucht wird.
+Ohne gültigen Token antwortet POST mit HTTP 401. Ein falscher Content-Type liefert 415, ungültiges JSON oder ein ungültiges Format 400 und ein Body über 160 KiB 413.
 
 ## Demo und automatisches Deployment
 
