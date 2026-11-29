@@ -109,14 +109,14 @@ async function refreshTurnout() {
   const [, data] = await Promise.all([turnout.refresh(), electionProvider.national()]);
   if (data) providerTurnout = data.turnout;
 }
-const files = { '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend-overview.js': ['wahlabend-overview.js', 'text/javascript'], '/wahlabend-extras.js': ['wahlabend-extras.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'] };
+const files = { '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend-overview.js': ['wahlabend-overview.js', 'text/javascript'], '/wahlabend-extras.js': ['wahlabend-extras.js', 'text/javascript'], '/wahlabend-streams.js': ['wahlabend-streams.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'] };
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const path = url.pathname;
   response.setHeader('X-Content-Type-Options', 'nosniff');
   response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   const defaultPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'";
-  const framePolicy = path === '/wahlabend' || path === '/wahlabend/' ? '; frame-src https://generales29n.com' : '';
+  const framePolicy = path === '/wahlabend' || path === '/wahlabend/' ? '; frame-src https://generales29n.com https://www.youtube-nocookie.com' : '';
   response.setHeader('Content-Security-Policy', defaultPolicy + framePolicy);
   response.setHeader('X-Robots-Tag', 'noindex, nofollow');
   try {

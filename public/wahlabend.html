@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/wahlabend.css">
   <script src="/wahlabend.js" type="module"></script>
+  <script src="/wahlabend-streams.js" type="module"></script>
 </head>
 <body>
 <main class="election-page">
@@ -22,7 +23,7 @@
     <h1>Wahlabend in Spanien</h1>
     <p id="election-phase" class="subtitle">Wahlbeteiligung am Sonntag, vorläufige Ergebnisse ab 21:00 Uhr (Madrid).</p>
     <nav class="election-links" aria-label="Wahlabend">
-      <a href="#wahlbeteiligung">Wahlbeteiligung</a><a href="#ergebnisse">Ergebnisse</a><a href="#knappe-sitze">Knappe Sitze</a><a href="#einordnung">Einordnung</a><a href="#ergebnis-teilen">Teilen</a><a href="#sitzvergleich" id="seat-comparison-link">Sitzvergleich</a><a href="#auszaehlung">Auszählungsverlauf</a><a href="#umfragenvergleich">Umfragenvergleich</a><a href="#gemeinden">Gemeinden</a><a href="#zeitplan">Zeitplan</a><a href="#meldungen">Meldungen</a><a href="#x-meldungen">Beiträge auf X</a>
+      <a href="#livestreams">Live-TV</a><a href="#wahlbeteiligung">Wahlbeteiligung</a><a href="#ergebnisse">Ergebnisse</a><a href="#knappe-sitze">Knappe Sitze</a><a href="#einordnung">Einordnung</a><a href="#ergebnis-teilen">Teilen</a><a href="#sitzvergleich" id="seat-comparison-link">Sitzvergleich</a><a href="#auszaehlung">Auszählungsverlauf</a><a href="#umfragenvergleich">Umfragenvergleich</a><a href="#gemeinden">Gemeinden</a><a href="#zeitplan">Zeitplan</a><a href="#meldungen">Meldungen</a><a href="#x-meldungen">Beiträge auf X</a>
     </nav>
   </div>
   <section class="dashboard election-panel election-ticker" aria-labelledby="ticker-title">
@@ -47,6 +48,27 @@
     </div>
     <p id="ticker-changes" class="context-note" role="status" hidden></p>
   </section>
+  <details class="dashboard election-panel election-live" id="livestreams">
+    <summary><h2>Wahlabend live</h2><span>TV-Berichterstattung und amtliche Pressebriefings</span></summary>
+    <div class="election-live-content">
+      <div class="result-controls" role="group" aria-label="Livestream auswählen">
+        <button type="button" data-live-source="rtve" aria-pressed="true">RTVE · Spanisch</button>
+        <button type="button" data-live-source="tv3" aria-pressed="false">TV3 · Katalanisch</button>
+        <button type="button" data-live-source="official" aria-pressed="false">Amtliche Briefings</button>
+      </div>
+      <h3 id="live-title">RTVE · La gran decisión</h3>
+      <p id="live-description">Wahlsendung ab 19:30 Uhr (Madrid) auf Spanisch: Einordnung, Interviews und Reaktionen aus den Parteizentralen.</p>
+      <p id="live-notice" class="context-note">Erst beim Starten wird eine Verbindung zu YouTube hergestellt. Bei gesperrter Wiedergabe kannst Du den Stream direkt beim Anbieter öffnen.</p>
+      <div class="election-live-actions">
+        <button class="election-button" id="live-start" type="button">RTVE-Stream starten</button>
+        <button class="election-button" id="live-stop" type="button" hidden>Player schließen</button>
+        <a id="live-direct" href="https://www.youtube.com/watch?v=PfENmffC_0Y" target="_blank" rel="noopener">RTVE bei YouTube öffnen</a>
+      </div>
+      <p id="live-status" class="context-note" role="status"></p>
+      <div id="live-player" class="election-live-player" hidden></div>
+      <noscript><p><a href="https://www.3cat.cat/3cat/directes/tv3/" target="_blank" rel="noopener">TV3 bei 3Cat öffnen</a> · <a href="https://resultados.29neleccionesgenerales.es/" target="_blank" rel="noopener">Amtliche Pressebriefings öffnen</a>. Zum Laden des RTVE-Players ist JavaScript erforderlich.</p></noscript>
+    </div>
+  </details>
   <div class="election-layout">
     <div class="election-primary">
       <section class="dashboard election-panel" id="wahlbeteiligung" aria-labelledby="turnout-title">
@@ -208,6 +230,7 @@
           <li><time datetime="2026-11-29T22:30:00+01:00">ca. 22:30</time><span>Pressebriefing zu den Ergebnissen</span></li>
         </ol>
         <p class="election-source"><a href="https://resultados.29neleccionesgenerales.es/" target="_blank" rel="noopener">Amtliches Portal mit Pressebriefings</a> · <a href="https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/interior/Paginas/2026/261126-app-seguimiento-resultados-electorales.aspx" target="_blank" rel="noopener">Zeitplan von La Moncloa</a></p>
+        <p class="election-source"><a href="#livestreams" data-live-briefings>Pressebriefings live verfolgen</a> · Auf Spanisch, zu den angekündigten Terminen.</p>
         <h3>Veröffentlichungen am Wahltag</h3>
         <p id="official-news-status" class="context-note" role="status">Amtliche Meldungen werden geladen …</p>
         <ol id="official-news" class="election-news"></ol>

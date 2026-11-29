@@ -10,6 +10,18 @@
 .election-panel { align-self: start; padding: 19px 19px 15px; }
 .election-panel h2 { margin-bottom: 12px; }
 .election-ticker { margin-bottom: 18px; }
+.election-live { margin-bottom: 18px; }
+.election-live > summary { cursor: pointer; }
+.election-live > summary h2 { display: inline; margin: 0; font-size: 20px; }
+.election-live > summary span { display: block; margin-top: 6px; color: var(--secondary); font-size: 14px; }
+.election-live-content { padding-top: 18px; }
+.election-live-content h3 { font-size: 16px; margin: 0 0 8px; }
+.election-live-content > p { font-size: 14px; line-height: 1.55; }
+.election-live-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; font-size: 14px; }
+.election-live-actions .election-button { font-size: 14px; }
+.election-live-player { width: 100%; max-width: 960px; aspect-ratio: 16 / 9; margin: 12px auto 0; background: #000; border-radius: 7px; overflow: hidden; }
+.election-live-player[hidden], .election-live-actions [hidden] { display: none; }
+.election-live-player iframe { display: block; width: 100%; height: 100%; border: 0; }
 .ticker-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 14px; }
 .ticker-entry { padding: 12px; border: 1px solid var(--border); border-radius: 7px; }
 .ticker-entry h3 { color: var(--secondary); font-size: 13px; margin: 0 0 7px; }

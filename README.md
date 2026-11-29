@@ -8,6 +8,8 @@ Wie verändert sich die politische Stimmung in Deutschland, Spanien und den USA?
 
 **[Wahlabend öffnen](https://politik.cruset.com/wahlabend)**. Elecciones 29N zeigt Ergebnisse für Congreso und Senado, den Vergleich mit 2023, Wahlbeteiligung, Provinzkarte und Mehrheitssimulator mit Daten des spanischen Innenministeriums. Du kannst Gemeinden im Browser merken und zwei Favoriten nebeneinander vergleichen. Der Ticker fasst amtliche Meldungen von La Moncloa auf Deutsch zusammen und zeigt den nächsten Termin sowie den Auszählungsstand. Eine Tabelle vergleicht die letzte Einzelumfrage und den 7-Tage-Durchschnitt vor der Wahl mit dem Ergebnis. Sobald mehrere Sitzzahlen vorliegen, zeigt eine Grafik, wie sich die Sitzsumme ausgewählter Parteien verändert hat. Die Wahlnachrichten stammen aus den öffentlichen RSS-Feeds von RTVE und La Moncloa. Bei den amtlichen Meldungen findest Du den Direktlink zum Innenministerium auf X.
 
+Im aufklappbaren Bereich **Wahlabend live** kannst Du die RTVE-Wahlsendung ab 19:30 Uhr auf Spanisch starten. Der YouTube-Player lädt erst nach einem Klick und wird beim Zuklappen oder Senderwechsel geschlossen. TV3 auf Katalanisch und die amtlichen Pressebriefings sind direkt beim Anbieter verlinkt.
+
 ## Die Anwendung nutzen
 
 Über den **Dark-Mode-Schalter oben** kannst Du zwischen heller und dunkler Darstellung wechseln. Deine Auswahl bleibt im Browser gespeichert. Ohne eigene Auswahl richtet sich die Darstellung nach Deinem System.
