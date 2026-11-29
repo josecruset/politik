@@ -31,11 +31,11 @@ export function parseProviderScope(data, manifest, code, now = Date.now()) {
     return current > 0 ? { current, previous: previous > 0 ? previous : null, time, sourceUrl } : null;
   });
   const counted = verifiedPercent(data.counted?.pct);
-  const mayShowVotes = code && manifest.embargo === false && ['results', 'provisional_final', 'final'].includes(manifest.phase) && stamp >= SPAIN_2026_RESULTS_START && counted !== null && counted > 0;
+  const mayShowVotes = manifest.embargo === false && ['results', 'provisional_final', 'final'].includes(manifest.phase) && stamp >= SPAIN_2026_RESULTS_START && counted !== null && counted > 0;
   const leaders = mayShowVotes && Array.isArray(data.results) ? data.results.flatMap(row => {
     const pct = verifiedPercent(row?.pct), label = typeof row?.acronym === 'string' ? row.acronym.trim() : '';
     return label && label.length <= 120 && pct > 0 && Number.isSafeInteger(row.votes) && row.votes > 0 ? [{ label, pct }] : [];
-  }).sort((a, b) => b.pct - a.pct).slice(0, 3) : [];
+  }).sort((a, b) => b.pct - a.pct).slice(0, code ? 3 : 5) : [];
   const result = leaders.length ? { time, sourceUrl, counted, leaders, status: manifest.phase === 'final' && data.seats_provisional === false ? 'final' : 'provisional' } : null;
   return { turnout, result };
 }

@@ -489,3 +489,37 @@ window.addEventListener('popstate', () => { saveView(); readLocation(); });
 $('latest-poll').open = !window.matchMedia('(max-width: 600px)').matches;
 readLocation();
 setInterval(() => { if (!document.hidden && data) void load(false); }, 15 * 60 * 1000);
+
+// Keep a homepage left open overnight in sync with the server's release time.
+const homeElection = $('home-election');
+if (homeElection) {
+  const switchAt = Date.now() + Number(homeElection.dataset.switchDelay);
+  let timer, pending = false;
+
+  async function refreshHomeElection() {
+    clearTimeout(timer);
+    if (pending || document.hidden || homeElection.querySelector('[data-final="true"]')) return;
+    const wait = switchAt - Date.now();
+    if (wait > 0) {
+      timer = setTimeout(refreshHomeElection, wait);
+      return;
+    }
+    pending = true;
+    try {
+      const response = await fetch('/wahlabend-kasten', { signal: AbortSignal.timeout(10_000) });
+      if (response.status === 200) {
+        const markup = await response.text();
+        const card = new DOMParser().parseFromString(markup, 'text/html').querySelector('.home-election-card');
+        if (card && !homeElection.firstElementChild?.isEqualNode(card)) homeElection.replaceChildren(card);
+      }
+    } catch {
+      // Keep the last visible result and retry while the page is open.
+    } finally {
+      pending = false;
+    }
+    if (!homeElection.querySelector('[data-final="true"]')) timer = setTimeout(refreshHomeElection, 60_000);
+  }
+
+  document.addEventListener('visibilitychange', refreshHomeElection);
+  void refreshHomeElection();
+}

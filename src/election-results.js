@@ -56,7 +56,10 @@ export function parseNationalResults(data, now = Date.now()) {
   const publishedSeats = seatsAvailable && reportedSeats > 0;
   return {
     time: new Date(time).toISOString(), status: data.tipo === 'oficial' ? 'final' : 'provisional', counted: percent(data.escrutado),
-    sourceUrl: source.href, voteShares, closeSeats: margins.sort((a, b) => a.extraVotes - b.extraVotes || a.district.localeCompare(b.district)).slice(0, 5),
+    sourceUrl: source.href, voteShares,
+    leaders: [...parties.values()].filter(party => party.votes > 0).sort((a, b) => b.votes - a.votes)
+      .slice(0, 5).map(party => ({ label: party.label, pct: tidy(party.votes / validVotes * 100), seats: publishedSeats ? party.seats : null })),
+    closeSeats: margins.sort((a, b) => a.extraVotes - b.extraVotes || a.district.localeCompare(b.district)).slice(0, 5),
     seats: publishedSeats ? [...parties.values()].filter(party => party.seats).map(({ id, label, seats }) => ({ id, label, seats })).sort((a, b) => b.seats - a.seats || a.id.localeCompare(b.id)) : [],
     unseated: publishedSeats && reportedSeats === 350 ? [...parties.values()].filter(party => !party.seats && party.votes).map(({ id, label }) => ({ id, label })) : [],
   };

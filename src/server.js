@@ -16,6 +16,7 @@ import { createElectionResults, electionPollComparison } from './election-result
 import { createTurnoutUpdates, explainSeats, municipalityCodes } from './election-extras.js';
 import { createElectionProvider, electionProviderKey } from './election-provider.js';
 import { createElectionXFeed } from './election-x.js';
+import { homeElectionCard, renderHomeElection, HOME_ELECTION_SWITCH } from './home-election.js';
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
 const cacheDir = process.env.DATA_DIR || fileURLToPath(new URL('../data/', import.meta.url));
@@ -104,10 +105,13 @@ const electionResults = await createElectionResults(cacheDir);
 const electionXFeed = await createElectionXFeed(cacheDir);
 const turnout = await createTurnoutUpdates(cacheDir);
 const electionProvider = createElectionProvider(await electionProviderKey(cacheDir));
-let providerTurnout = [];
+let providerTurnout = [], providerNationalResult = null;
 async function refreshTurnout() {
   const [, data] = await Promise.all([turnout.refresh(), electionProvider.national()]);
-  if (data) providerTurnout = data.turnout;
+  if (data) {
+    providerTurnout = data.turnout;
+    providerNationalResult = data.result;
+  }
 }
 const files = { '/wahlabend-social-20261129.png': ['wahlabend-social-20261129.png', 'image/png'], '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend-overview.js': ['wahlabend-overview.js', 'text/javascript'], '/wahlabend-extras.js': ['wahlabend-extras.js', 'text/javascript'], '/wahlabend-streams.js': ['wahlabend-streams.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'] };
 const server = createServer(async (request, response) => {
@@ -133,6 +137,12 @@ const server = createServer(async (request, response) => {
       response.setHeader('Content-Type', 'application/json; charset=utf-8');
       response.setHeader('Cache-Control', 'no-store');
       return response.end(request.method === 'HEAD' ? undefined : JSON.stringify(await electionNews()));
+    }
+    if (path === '/wahlabend-kasten') {
+      response.setHeader('Cache-Control', 'no-store');
+      if (Date.now() < HOME_ELECTION_SWITCH) { response.writeHead(204); return response.end(); }
+      response.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return response.end(request.method === 'HEAD' ? undefined : homeElectionCard(electionResults.read().result, providerNationalResult));
     }
     if (path === '/api/wahlabend/overview') {
       response.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -207,8 +217,9 @@ const server = createServer(async (request, response) => {
     const [file, type] = files[path];
     const body = await readFile(`${publicDir}${file}`);
     response.setHeader('Content-Type', type === 'image/png' ? type : `${type}; charset=utf-8`);
-    response.setHeader('Cache-Control', 'no-cache');
-    response.end(request.method === 'HEAD' ? undefined : body);
+    response.setHeader('Cache-Control', path === '/' ? 'no-store' : 'no-cache');
+    const content = path === '/' ? renderHomeElection(body.toString('utf8'), electionResults.read().result, providerNationalResult) : body;
+    response.end(request.method === 'HEAD' ? undefined : content);
   } catch (error) { console.error(error.message); response.writeHead(500); response.end('Interner Fehler'); }
 });
 server.requestTimeout = 60000;

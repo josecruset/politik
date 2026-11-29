@@ -10,6 +10,7 @@ test('social crawlers receive share metadata and a public full-size PNG without 
   const directory = await mkdtemp(join(tmpdir(), 'politik-social-'));
   const entry = new URL('../src/server.js', import.meta.url).href;
   const child = spawn(process.execPath, ['--input-type=module', '-e', `
+    Date.now = () => Date.parse('2026-11-29T18:00:00Z');
     globalThis.fetch = async () => { throw new Error('Offline social preview test'); };
     await import(${JSON.stringify(entry)});
   `], { env: { ...process.env, PORT: '0', DATA_DIR: directory }, stdio: ['ignore', 'pipe', 'pipe'] });
