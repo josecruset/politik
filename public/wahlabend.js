@@ -1,4 +1,5 @@
 import { showTickerNews, showTickerSchedule, updateOverview } from './wahlabend-overview.js';
+import { refreshSelectedMunicipality } from './wahlabend-extras.js';
 
 const resultViews = {
   congreso: ['espana/?lang=de', 'Congreso · Ergebnisse in ganz Spanien', 900],
@@ -266,7 +267,14 @@ for (const button of buttons) button.addEventListener('click', () => {
 });
 $('seat-comparison-link').addEventListener('click', openSeatComparison);
 if (window.location.hash === '#sitzvergleich') openSeatComparison();
-function update() { updateElectionPhase(); updateSchedule(); void updateNews(); void updateOverview(); void updateXPosts(); }
+function update() {
+  updateElectionPhase();
+  updateSchedule();
+  void updateNews();
+  void updateOverview();
+  void updateXPosts();
+  void refreshSelectedMunicipality();
+}
 update();
 setInterval(update, updateInterval);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });

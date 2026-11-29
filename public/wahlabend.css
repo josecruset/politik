@@ -21,6 +21,16 @@
 .election-table th:not(:first-child), .election-table td { text-align: right; }
 .election-table td { white-space: nowrap; }
 .election-table caption { text-align: left; font-weight: 650; padding: 8px; }
+.election-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; }
+.election-scope select { max-width: 100%; }
+.election-analysis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); gap: 14px; font-size: 13px; }
+.election-analysis[hidden] { display: none; }
+.election-analysis ul { padding-inline-start: 18px; margin: 0; }
+.election-analysis li { margin-bottom: 5px; }
+.election-share-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; font-size: 13px; overflow-wrap: anywhere; }
+.election-share-card p { margin: 7px 0; line-height: 1.5; }
+.election-share-fallback { display: block; width: 100%; margin-top: 10px; resize: vertical; }
+.election-share-fallback[hidden] { display: none; }
 .history-parties { border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; margin: 0; }
 .history-parties legend { color: var(--secondary); font-size: 13px; padding: 0 4px; }
 #history-options { display: flex; flex-wrap: wrap; gap: 8px 13px; }

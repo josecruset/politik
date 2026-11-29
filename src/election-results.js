@@ -1,6 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { DAY, rollingAverage } from './data.js';
 import { CAMPAIGN_URL, campaignKeys, campaignParties, campaignSnapshot, selectCampaignPolls } from './spain-campaign.js';
+import { closestSeat } from './election-extras.js';
 import { SPAIN_2026_ELECTION_DATE, SPAIN_2026_RESULTS_START, spainResultPartyId } from './spain.js';
 
 const publicFeed = 'https://datos.29nresponde.es/resultados-29n.json';
@@ -18,18 +19,21 @@ export function parseNationalResults(data, now = Date.now()) {
   if (time < SPAIN_2026_RESULTS_START || time > now || !Number.isFinite(time) || source?.protocol !== 'https:' || !permittedSourceHosts.has(source.hostname) || source.username || source.password || source.port) return null;
   if (!Array.isArray(data.circunscripciones) || !data.circunscripciones.length || data.circunscripciones.length > 52) return null;
 
-  const districts = new Set(), parties = new Map(), votesByPollParty = new Map();
+  const districts = new Set(), parties = new Map(), votesByPollParty = new Map(), margins = [];
   let validVotes = 0, reportedSeats = 0, seatsAvailable = true;
   for (const district of data.circunscripciones) {
     const name = district?.nombre?.trim?.();
     if (!name || districts.has(name) || !count(district.blancos) || !Array.isArray(district.candidaturas)) return null;
     districts.add(name);
     validVotes += district.blancos;
+    const candidacies = new Set();
     let districtVotes = 0, districtSeats = 0, completeSeats = true;
     for (const candidate of district.candidaturas) {
       const label = candidate?.siglas?.trim?.();
       if (!label || label.length > 120 || !count(candidate.votos)) return null;
       const key = typeof candidate.id === 'string' && candidate.id ? candidate.id : `sigla:${label.toUpperCase()}`;
+      if (candidacies.has(key)) return null;
+      candidacies.add(key);
       const party = parties.get(key) || { id: key, label, votes: 0, seats: 0 };
       party.votes += candidate.votos;
       districtVotes += candidate.votos;
@@ -40,15 +44,21 @@ export function parseNationalResults(data, now = Date.now()) {
       if (pollId) votesByPollParty.set(pollId, (votesByPollParty.get(pollId) || 0) + candidate.votos);
     }
     if (districtVotes && (!completeSeats || !count(district.escanos) || districtSeats > district.escanos || districtSeats === 0)) seatsAvailable = false;
+    if (districtVotes && completeSeats && districtSeats === district.escanos) {
+      const margin = closestSeat(district);
+      if (margin) margins.push(margin);
+    }
     validVotes += districtVotes;
     reportedSeats += districtSeats;
   }
   if (!validVotes || !Number.isSafeInteger(validVotes) || ![...parties.values()].some(party => party.votes > 0) || reportedSeats > 350) return null;
   const voteShares = Object.fromEntries([...votesByPollParty].map(([id, votes]) => [id, tidy(votes / validVotes * 100)]));
+  const publishedSeats = seatsAvailable && reportedSeats > 0;
   return {
     time: new Date(time).toISOString(), status: data.tipo === 'oficial' ? 'final' : 'provisional', counted: percent(data.escrutado),
-    sourceUrl: source.href, voteShares,
-    seats: seatsAvailable && reportedSeats > 0 ? [...parties.values()].filter(party => party.seats).map(({ id, label, seats }) => ({ id, label, seats })).sort((a, b) => b.seats - a.seats || a.id.localeCompare(b.id)) : [],
+    sourceUrl: source.href, voteShares, closeSeats: margins.sort((a, b) => a.extraVotes - b.extraVotes || a.district.localeCompare(b.district)).slice(0, 5),
+    seats: publishedSeats ? [...parties.values()].filter(party => party.seats).map(({ id, label, seats }) => ({ id, label, seats })).sort((a, b) => b.seats - a.seats || a.id.localeCompare(b.id)) : [],
+    unseated: publishedSeats && reportedSeats === 350 ? [...parties.values()].filter(party => !party.seats && party.votes).map(({ id, label }) => ({ id, label })) : [],
   };
 }
 

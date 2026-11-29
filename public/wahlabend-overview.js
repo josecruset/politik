@@ -1,3 +1,5 @@
+import { renderElectionExtras } from './wahlabend-extras.js';
+
 const $ = id => document.getElementById(id);
 const madrid = 'Europe/Madrid';
 const dateLabel = new Intl.DateTimeFormat('de-DE', { timeZone: madrid, day: '2-digit', month: '2-digit' });
@@ -184,6 +186,7 @@ export async function updateOverview() {
     showTickerResult(data.result);
     showPollComparison(data.polls, data.result);
     showHistory(data.history);
+    renderElectionExtras(data);
     overviewSignature = signature;
   } catch { /* Retain the last displayed data and official links. */ }
   finally { pending = false; }

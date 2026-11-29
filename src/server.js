@@ -13,6 +13,8 @@ import { fetchPolymarket, marketStatus, marketsResolved, MARKET_TTL } from './po
 import { feedStatus, pollWindow, REFRESH_INTERVAL as ttl } from './feed-status.js';
 import { createElectionNews } from './election-news.js';
 import { createElectionResults, electionPollComparison } from './election-results.js';
+import { createTurnoutUpdates, explainSeats, municipalityCodes } from './election-extras.js';
+import { createElectionProvider, electionProviderKey } from './election-provider.js';
 import { createElectionXFeed } from './election-x.js';
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
@@ -100,7 +102,14 @@ async function refreshMarkets() {
 const electionNews = createElectionNews();
 const electionResults = await createElectionResults(cacheDir);
 const electionXFeed = await createElectionXFeed(cacheDir);
-const files = { '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend-overview.js': ['wahlabend-overview.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'] };
+const turnout = await createTurnoutUpdates(cacheDir);
+const electionProvider = createElectionProvider(await electionProviderKey(cacheDir));
+let providerTurnout = [];
+async function refreshTurnout() {
+  const [, data] = await Promise.all([turnout.refresh(), electionProvider.national()]);
+  if (data) providerTurnout = data.turnout;
+}
+const files = { '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend-overview.js': ['wahlabend-overview.js', 'text/javascript'], '/wahlabend-extras.js': ['wahlabend-extras.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'] };
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const path = url.pathname;
@@ -131,7 +140,17 @@ const server = createServer(async (request, response) => {
       if (request.method === 'HEAD') return response.end();
       const { result, history } = electionResults.read();
       const pollData = caches.get('congreso').data;
-      return response.end(JSON.stringify({ result, history, polls: electionPollComparison(pollData, result?.voteShares) }));
+      return response.end(JSON.stringify({ result, history, polls: electionPollComparison(pollData, result?.voteShares),
+        turnout: turnout.read('', providerTurnout), analysis: explainSeats(result) }));
+    }
+    if (path === '/api/wahlabend/municipality') {
+      response.setHeader('Content-Type', 'application/json; charset=utf-8');
+      response.setHeader('Cache-Control', 'no-store');
+      const code = url.searchParams.get('code');
+      if (!municipalityCodes.includes(code)) { response.writeHead(400); return response.end(JSON.stringify({ error: 'Unbekannte Gemeinde' })); }
+      if (request.method === 'HEAD') return response.end();
+      const data = await electionProvider.municipality(code);
+      return response.end(JSON.stringify({ code, turnout: turnout.read(code, data?.turnout), result: data?.result ?? null }));
     }
     if (path === '/api/markets') {
       response.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -196,7 +215,9 @@ server.requestTimeout = 60000;
 server.listen(Number(process.env.PORT || 3000), '0.0.0.0', () => console.log('Politik läuft auf Port', server.address().port));
 void refresh();
 void electionResults.refresh();
+void refreshTurnout();
 setInterval(electionResults.refresh, 15_000).unref();
+setInterval(refreshTurnout, 30_000).unref();
 setInterval(() => {
   for (const region of areas) if (region.id === 'bundestag' || caches.get(region.id).data) void refresh(region);
 }, ttl).unref();

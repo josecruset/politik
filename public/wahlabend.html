@@ -22,7 +22,7 @@
     <h1>Wahlabend in Spanien</h1>
     <p id="election-phase" class="subtitle">Wahlbeteiligung am Sonntag, vorläufige Ergebnisse ab 21:00 Uhr (Madrid).</p>
     <nav class="election-links" aria-label="Wahlabend">
-      <a href="#ergebnisse">Ergebnisse</a><a href="#sitzvergleich" id="seat-comparison-link">Sitzvergleich</a><a href="#auszaehlung">Auszählungsverlauf</a><a href="#umfragenvergleich">Umfragenvergleich</a><a href="#gemeinden">Gemeinden</a><a href="#zeitplan">Zeitplan</a><a href="#meldungen">Meldungen</a><a href="#x-meldungen">Beiträge auf X</a>
+      <a href="#wahlbeteiligung">Wahlbeteiligung</a><a href="#ergebnisse">Ergebnisse</a><a href="#knappe-sitze">Knappe Sitze</a><a href="#einordnung">Einordnung</a><a href="#ergebnis-teilen">Teilen</a><a href="#sitzvergleich" id="seat-comparison-link">Sitzvergleich</a><a href="#auszaehlung">Auszählungsverlauf</a><a href="#umfragenvergleich">Umfragenvergleich</a><a href="#gemeinden">Gemeinden</a><a href="#zeitplan">Zeitplan</a><a href="#meldungen">Meldungen</a><a href="#x-meldungen">Beiträge auf X</a>
     </nav>
   </div>
   <section class="dashboard election-panel election-ticker" aria-labelledby="ticker-title">
@@ -49,6 +49,24 @@
   </section>
   <div class="election-layout">
     <div class="election-primary">
+      <section class="dashboard election-panel" id="wahlbeteiligung" aria-labelledby="turnout-title">
+        <h2 id="turnout-title">Wahlbeteiligung im Vergleich zu 2023</h2>
+        <label class="election-scope" for="turnout-scope">Wahlgebiet
+          <select class="election-button" id="turnout-scope"><option value="">Ganz Spanien</option></select>
+        </label>
+        <div class="election-table-scroll">
+          <table class="election-table" aria-label="Beteiligung zur gleichen Uhrzeit">
+            <thead><tr><th scope="col">Stand</th><th scope="col">2026</th><th scope="col">2023</th><th scope="col">Differenz</th></tr></thead>
+            <tbody id="turnout-rows">
+              <tr><th scope="row">14:00 Uhr</th><td>–</td><td>–</td><td>–</td></tr>
+              <tr><th scope="row">18:00 Uhr</th><td>–</td><td>–</td><td>–</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="context-note" id="turnout-status" role="status">Beteiligungsdaten werden geladen …</p>
+        <p class="election-source"><a id="turnout-official" href="https://resultados.29neleccionesgenerales.com/" target="_blank" rel="noopener">Amtliches Wahlportal</a>
+          <span id="turnout-history-source" hidden> · <a id="turnout-history-link" target="_blank" rel="noopener">Referenzdaten 2023</a></span></p>
+      </section>
       <section class="dashboard election-panel" id="ergebnisse" aria-labelledby="results-title">
         <h2 id="results-title">Ergebnisse und Wahlbeteiligung</h2>
         <div class="result-controls" role="group" aria-label="Ergebnisansicht">
@@ -102,6 +120,43 @@
           </table>
         </div>
         <p class="election-source" id="poll-comparison-sources" hidden><a id="poll-comparison-source" target="_blank" rel="noopener">Quelle der Einzelumfrage</a><span id="poll-result-sources" hidden> · Ergebnis: <a class="official-result-link" href="https://resultados.29neleccionesgenerales.es/" target="_blank" rel="noopener">Spanisches Innenministerium</a> über <a href="https://29nresponde.es/de/resultados/" target="_blank" rel="noopener">29N Responde</a></span></p>
+      </section>
+      <section class="dashboard election-panel" id="knappe-sitze" aria-labelledby="close-seats-title">
+        <h2 id="close-seats-title">Wo ist der letzte Sitz knapp?</h2>
+        <p id="close-seats-status" class="context-note">Die Liste erscheint, sobald geprüfte Stimmen- und Sitzzahlen je Wahlkreis vorliegen.</p>
+        <div class="election-table-scroll" id="close-seats-data" hidden>
+          <table class="election-table" aria-label="Knappste letzte Sitze im Congreso">
+            <thead><tr><th scope="col">Wahlkreis</th><th scope="col">Letzter Sitz</th><th scope="col">Nächste Liste</th><th scope="col">Zusatzstimmen</th></tr></thead>
+            <tbody id="close-seats-rows"></tbody>
+          </table>
+        </div>
+        <p class="election-source">Modell auf Basis der veröffentlichten Zahlen. Die Zusatzstimmen gelten bei unveränderten Stimmen aller anderen Listen. <a href="https://www.boe.es/buscar/act.php?id=BOE-A-1985-11672#a163" target="_blank" rel="noopener">Wahlrecht, Artikel 163</a></p>
+      </section>
+      <section class="dashboard election-panel" id="einordnung" aria-labelledby="analysis-title">
+        <h2 id="analysis-title">Was bedeutet die Sitzverteilung?</h2>
+        <p id="analysis-status" class="context-note">Die Einordnung erscheint, sobald alle 350 Sitze im Congreso ausgewiesen sind.</p>
+        <div class="election-analysis" id="analysis-data" hidden>
+          <div><h3>Größte Sitzgewinne</h3><ul id="analysis-gains"></ul></div>
+          <div><h3>Größte Sitzverluste</h3><ul id="analysis-losses"></ul></div>
+          <div><h3>Rechnerische Mehrheiten ab 176 Sitzen</h3><ul id="analysis-majorities"></ul><p class="context-note" id="analysis-more"></p></div>
+        </div>
+        <p class="election-source">Verglichen werden eindeutig zuordenbare Listen. Rechnerische Mehrheiten sagen nichts über politische Bündnisse aus. <a href="https://www.boe.es/diario_boe/txt.php?id=BOE-A-2023-18907" target="_blank" rel="noopener">Amtliches Ergebnis 2023 (BOE)</a></p>
+      </section>
+      <section class="dashboard election-panel" id="ergebnis-teilen" aria-labelledby="share-title">
+        <h2 id="share-title">Ergebnis teilen</h2>
+        <label class="election-scope" for="share-scope">Wahlgebiet
+          <select class="election-button" id="share-scope"><option value="">Ganz Spanien</option></select>
+        </label>
+        <div class="election-share-card">
+          <h3 id="share-name">Ganz Spanien</h3>
+          <p id="share-summary">Datenstand wird geladen …</p>
+          <p class="context-note" id="share-time"></p>
+          <a id="share-source" href="https://resultados.29neleccionesgenerales.com/" target="_blank" rel="noopener">Quelle öffnen</a>
+        </div>
+        <div class="result-controls"><button class="election-button" type="button" id="copy-election">Text und Link kopieren</button>
+          <button class="election-button" type="button" id="share-election" hidden>Teilen</button></div>
+        <textarea id="share-fallback" class="election-share-fallback" aria-label="Text zum manuellen Kopieren" rows="6" readonly hidden></textarea>
+        <p id="share-status" class="context-note" role="status"></p>
       </section>
       <section class="dashboard election-panel" id="gemeinden" aria-labelledby="municipality-title">
         <h2 id="municipality-title">Gemeinden im Blick</h2>
