@@ -22,9 +22,31 @@
     <h1>Wahlabend in Spanien</h1>
     <p id="election-phase" class="subtitle">Wahlbeteiligung am Sonntag, vorläufige Ergebnisse ab 21:00 Uhr (Madrid).</p>
     <nav class="election-links" aria-label="Wahlabend">
-      <a href="#ergebnisse">Ergebnisse</a><a href="#sitzvergleich" id="seat-comparison-link">Sitzvergleich</a><a href="#gemeinden">Gemeinden</a><a href="#zeitplan">Zeitplan</a><a href="#meldungen">Meldungen</a>
+      <a href="#ergebnisse">Ergebnisse</a><a href="#sitzvergleich" id="seat-comparison-link">Sitzvergleich</a><a href="#auszaehlung">Auszählungsverlauf</a><a href="#umfragenvergleich">Umfragenvergleich</a><a href="#gemeinden">Gemeinden</a><a href="#zeitplan">Zeitplan</a><a href="#meldungen">Meldungen</a>
     </nav>
   </div>
+  <section class="dashboard election-panel election-ticker" aria-labelledby="ticker-title">
+    <h2 id="ticker-title">Wahlabend auf einen Blick</h2>
+    <div class="ticker-grid">
+      <div class="ticker-entry">
+        <h3>Letzte amtliche Meldung</h3>
+        <p id="ticker-news">Amtliche Meldungen von La Moncloa</p>
+        <a id="ticker-original" href="#zeitplan" target="_blank" rel="noopener" hidden></a>
+      </div>
+      <div class="ticker-entry">
+        <h3>Nächster Termin</h3>
+        <p id="ticker-next">Zeitplan im Überblick</p>
+        <a href="#zeitplan">Amtlicher Zeitplan</a>
+      </div>
+      <div class="ticker-entry">
+        <h3>Auszählungsstand</h3>
+        <p id="ticker-count">Vorläufige Ergebnisse ab 21:00 Uhr</p>
+        <a id="ticker-result-source" href="https://resultados.29neleccionesgenerales.es/" target="_blank" rel="noopener">Amtliches Ergebnisportal</a>
+        <span id="ticker-result-attribution" hidden> · <a href="https://29nresponde.es/de/resultados/" target="_blank" rel="noopener">29N Responde</a></span>
+      </div>
+    </div>
+    <p id="ticker-changes" class="context-note" role="status" hidden></p>
+  </section>
   <div class="election-layout">
     <div class="election-primary">
       <section class="dashboard election-panel" id="ergebnisse" aria-labelledby="results-title">
@@ -50,6 +72,37 @@
         <p class="election-source">Quelle: Spanisches Innenministerium. Ergebnisse bereitgestellt von <a href="https://colorvivo.com/">Color Vivo Internet</a> über <a href="https://generales29n.com/resultados/">Elecciones 29N</a>. Vorläufige Sitze können sich bis zum Endergebnis ändern.</p>
         <p class="election-source"><a id="results-direct" href="https://generales29n.com/embed/v1/espana/?lang=de" target="_blank" rel="noopener">Diese Ansicht öffnen</a> · <a href="https://resultados.29neleccionesgenerales.es/" target="_blank" rel="noopener">Amtliches Ergebnisportal</a></p>
       </section>
+      <section class="dashboard election-panel" id="auszaehlung" aria-labelledby="count-history-title">
+        <h2 id="count-history-title">Sitze im Auszählungsverlauf</h2>
+        <p id="count-history-status" class="context-note">Der Verlauf beginnt mit den ersten veröffentlichten Sitzzahlen.</p>
+        <div id="count-history-data" hidden>
+          <fieldset class="history-parties" id="history-parties"><legend>Parteien für die Sitzsumme auswählen</legend><div id="history-options"></div></fieldset>
+          <p id="history-majority" class="context-note" aria-live="polite"></p>
+          <figure class="count-history-chart" id="history-figure" hidden>
+            <svg id="history-chart" viewBox="0 0 620 240" role="img" aria-label="Sitzsumme der ausgewählten Parteien im Zeitverlauf"></svg>
+            <figcaption>Auszählungsstände in Madrider Zeit. Die Linie bei 176 Sitzen markiert die absolute Mehrheit im Congreso.</figcaption>
+          </figure>
+          <div class="election-table-scroll" id="history-table-wrap" hidden>
+            <table class="election-table history-table">
+              <caption>Letzte Änderungen der Sitzsumme</caption>
+              <thead><tr><th scope="col">Stand</th><th scope="col">Sitze</th><th scope="col">Änderung</th></tr></thead>
+              <tbody id="history-rows"></tbody>
+            </table>
+          </div>
+          <p class="election-source">Quelle: <a class="official-result-link" href="https://resultados.29neleccionesgenerales.es/" target="_blank" rel="noopener">Spanisches Innenministerium</a> über <a href="https://29nresponde.es/de/resultados/" target="_blank" rel="noopener">29N Responde</a>.</p>
+        </div>
+      </section>
+      <section class="dashboard election-panel" id="umfragenvergleich" aria-labelledby="poll-comparison-title">
+        <h2 id="poll-comparison-title">Umfragen und Wahlergebnis</h2>
+        <p id="poll-comparison-status" class="context-note">Letzte Einzelumfrage und 7-Tage-Durchschnitt vor der Wahl.</p>
+        <div class="election-table-scroll" id="poll-comparison-table" hidden>
+          <table class="election-table" aria-label="Vergleich der nationalen Stimmenanteile im Congreso">
+            <thead><tr><th scope="col">Partei</th><th scope="col">Letzte Umfrage</th><th scope="col">7-Tage-Ø</th><th scope="col">Ergebnis</th><th scope="col">Abweichung zum Ø</th></tr></thead>
+            <tbody id="poll-comparison-rows"></tbody>
+          </table>
+        </div>
+        <p class="election-source" id="poll-comparison-sources" hidden><a id="poll-comparison-source" target="_blank" rel="noopener">Quelle der Einzelumfrage</a><span id="poll-result-sources" hidden> · Ergebnis: <a class="official-result-link" href="https://resultados.29neleccionesgenerales.es/" target="_blank" rel="noopener">Spanisches Innenministerium</a> über <a href="https://29nresponde.es/de/resultados/" target="_blank" rel="noopener">29N Responde</a></span></p>
+      </section>
       <section class="dashboard election-panel" id="gemeinden" aria-labelledby="municipality-title">
         <h2 id="municipality-title">Gemeinden im Blick</h2>
         <p class="context-note">Hier findest Du Stimmen und Wahlbeteiligung je Gemeinde. Deine Favoriten werden in diesem Browser gespeichert.</p>
@@ -68,6 +121,14 @@
           </select>
           <button id="municipality-add" class="election-button" type="submit" disabled>Merken</button>
         </form>
+        <details class="seat-comparison" id="municipality-comparison" hidden>
+          <summary>Gemeinden direkt vergleichen</summary>
+          <div class="municipality-comparison-grid">
+            <div class="municipality-comparison-item"><label for="municipality-left">Gemeinde 1</label><select id="municipality-left" class="election-button"></select><iframe id="municipality-left-frame" class="results-frame" title="Wahlergebnis der ersten Gemeinde" height="760" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin"></iframe><a id="municipality-left-link" target="_blank" rel="noopener">Ergebnis öffnen</a></div>
+            <div class="municipality-comparison-item"><label for="municipality-right">Gemeinde 2</label><select id="municipality-right" class="election-button"></select><iframe id="municipality-right-frame" class="results-frame" title="Wahlergebnis der zweiten Gemeinde" height="760" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin"></iframe><a id="municipality-right-link" target="_blank" rel="noopener">Ergebnis öffnen</a></div>
+          </div>
+          <p class="election-source">Quelle: Spanisches Innenministerium über <a href="https://generales29n.com/" target="_blank" rel="noopener">Elecciones 29N</a>. Bis zur Veröffentlichung der neuen Zahlen zeigen die Gemeindefenster die Referenzwahl 2023.</p>
+        </details>
         <p id="municipality-status" class="context-note" role="status" hidden></p>
         <div id="municipality-result" hidden>
           <p class="election-source municipality-actions"><a id="municipality-direct" target="_blank" rel="noopener">Diese Gemeinde öffnen</a><button id="municipality-remove" class="election-button" type="button">Aus Favoriten entfernen</button></p>

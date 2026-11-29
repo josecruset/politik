@@ -82,6 +82,10 @@ export function parseSpainElection(result, date, parties) {
 }
 
 const partyId = key => `es-${key.toLowerCase().replaceAll(' ', '-')}`;
+export function spainResultPartyId(acronym, date = SPAIN_2026_ELECTION_DATE) {
+  const key = electionParty(acronym, date);
+  return key ? partyId(key) : null;
+}
 const campaignDefinitions = campaignParties.map(({ key, short, color }) => ({ id: partyId(key), key, label: short, color }));
 const campaignSource = { label: 'Wikipedia · Nationale Wahlumfragen Oktober–November 2026', url: CAMPAIGN_URL };
 

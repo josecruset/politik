@@ -12,6 +12,7 @@ import { buildUSAData, USA_POLICY, USA_POLLS_URL } from './usa.js';
 import { fetchPolymarket, marketStatus, marketsResolved, MARKET_TTL } from './polymarket.js';
 import { feedStatus, pollWindow, REFRESH_INTERVAL as ttl } from './feed-status.js';
 import { createElectionNews } from './election-news.js';
+import { createElectionResults, electionPollComparison } from './election-results.js';
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
 const cacheDir = process.env.DATA_DIR || fileURLToPath(new URL('../data/', import.meta.url));
@@ -96,7 +97,8 @@ async function refreshMarkets() {
 }
 
 const electionNews = createElectionNews();
-const files = { '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'] };
+const electionResults = await createElectionResults(cacheDir);
+const files = { '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend-overview.js': ['wahlabend-overview.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'] };
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const path = url.pathname;
@@ -119,6 +121,14 @@ const server = createServer(async (request, response) => {
       response.setHeader('Content-Type', 'application/json; charset=utf-8');
       response.setHeader('Cache-Control', 'no-store');
       return response.end(request.method === 'HEAD' ? undefined : JSON.stringify(await electionNews()));
+    }
+    if (path === '/api/wahlabend/overview') {
+      response.setHeader('Content-Type', 'application/json; charset=utf-8');
+      response.setHeader('Cache-Control', 'no-store');
+      if (request.method === 'HEAD') return response.end();
+      const { result, history } = electionResults.read();
+      const pollData = caches.get('congreso').data;
+      return response.end(JSON.stringify({ result, history, polls: electionPollComparison(pollData, result?.voteShares) }));
     }
     if (path === '/api/markets') {
       response.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -182,6 +192,8 @@ const server = createServer(async (request, response) => {
 server.requestTimeout = 60000;
 server.listen(Number(process.env.PORT || 3000), '0.0.0.0', () => console.log('Politik läuft auf Port', process.env.PORT || 3000));
 void refresh();
+void electionResults.refresh();
+setInterval(electionResults.refresh, 15_000).unref();
 setInterval(() => {
   for (const region of areas) if (region.id === 'bundestag' || caches.get(region.id).data) void refresh(region);
 }, ttl).unref();

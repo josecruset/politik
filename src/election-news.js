@@ -9,6 +9,21 @@ const coverageBegins = Date.parse('2026-11-23T00:00:00+01:00');
 const votingDayBegins = '2026-11-28T23:00:00.000Z'; // Midnight in Madrid on 29 November.
 const entities = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', ndash: '–', mdash: '—' };
 
+const officialTopics = [
+  [/constituci[oó]n.*mesas|mesas.*constituid[ao]s/i, 'La Moncloa informiert über die Einrichtung der Wahllokale.'],
+  [/(?:segundo|18\s*(?::|\.|h|horas)).*participaci[oó]n|participaci[oó]n.*(?:segundo|18\s*(?::|\.|h|horas))/i, 'La Moncloa meldet den zweiten Zwischenstand der Wahlbeteiligung.'],
+  [/(?:primer|14\s*(?::|\.|h|horas)).*participaci[oó]n|participaci[oó]n.*(?:primer|14\s*(?::|\.|h|horas))/i, 'La Moncloa meldet den ersten Zwischenstand der Wahlbeteiligung.'],
+  [/voto.*correo/i, 'La Moncloa informiert über die Briefwahl.'],
+  [/\b(web|app)\b.*resultados|resultados.*\b(web|app)\b/i, 'Das Innenministerium erläutert, wo die Wahlergebnisse online und in der Wahl-App abrufbar sind.'],
+  [/log[ií]stica|dispositivo|cobertura informativa/i, 'La Moncloa informiert über den Ablauf und die Berichterstattung zur Wahl.'],
+  [/participaci[oó]n/i, 'La Moncloa informiert über die Wahlbeteiligung.'],
+  [/escrutinio|resultados/i, 'La Moncloa berichtet über die Auszählung oder den Ergebnisstand.'],
+];
+
+function officialSummary(title) {
+  return officialTopics.find(([pattern]) => pattern.test(title))?.[1] || 'Amtliche Mitteilung zur spanischen Parlamentswahl.';
+}
+
 function field(item, name) {
   const raw = new RegExp(`<${name}\\b[^>]*>([\\s\\S]*?)</${name}>`, 'i').exec(item)?.[1] || '';
   return raw.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]*>/g, '').replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (entity, key) => {
@@ -74,8 +89,10 @@ export function createElectionNews(fetchSource = fetch) {
     const unique = new Map();
     for (const item of items) if (!unique.has(item.url)) unique.set(item.url, item);
     const headlines = [...unique.values()];
+    const latest = headlines.find(item => item.source === 'La Moncloa');
     return {
       items: headlines.slice(0, 16),
+      latestOfficial: latest ? { ...latest, summary: officialSummary(latest.title) } : null,
       officialItems: headlines.filter(item => item.source === 'La Moncloa' && item.time >= votingDayBegins).slice(0, 8),
       sources: sources.map(({ name }) => ({ name, fetchedAt: cache.get(name)?.fetchedAt || null, stale: cache.get(name)?.stale ?? false })),
     };

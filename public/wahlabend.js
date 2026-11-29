@@ -1,3 +1,5 @@
+import { showTickerNews, showTickerSchedule, updateOverview } from './wahlabend-overview.js';
+
 const resultViews = {
   congreso: ['espana/?lang=de', 'Congreso · Ergebnisse in ganz Spanien', 900],
   senado: ['senado/?lang=de', 'Senado · Direkt gewählte Sitze', 760],
@@ -18,6 +20,8 @@ let currentView = 'congreso', manualView = false, newsRequest;
 const newsSignatures = new Map();
 const municipalityPicker = $('municipality-picker');
 const municipalities = new Map([...municipalityPicker.options].filter(option => option.value).map(option => [option.value, option]));
+const municipalityComparison = $('municipality-comparison');
+const municipalitySides = ['left', 'right'].map(side => ({ select: $(`municipality-${side}`), frame: $(`municipality-${side}-frame`), link: $(`municipality-${side}-link`) }));
 const favoritesKey = 'politik-29n-municipalities';
 let favoriteMunicipalities = [...municipalities.values()].filter(option => option.hasAttribute('data-default')).map(option => option.value);
 let currentMunicipality;
@@ -62,15 +66,18 @@ function updateSchedule() {
   }
   const status = $('next-election-event');
   status.textContent = next ? `Nächster geplanter Termin am 29. November um ${next.time.textContent.replace('ca. ', 'etwa ')} Uhr.` : 'Zeitplan vom 29. November (Madrider Zeit).';
+  showTickerSchedule(next);
 }
+
+const municipalityUrl = code => `${resultsBase}municipio/?ine=${code}&lang=de`;
 
 function showMunicipality(code) {
   currentMunicipality = code;
   const option = municipalities.get(code);
   const frame = $('municipality-frame');
-  $('municipality-result').hidden = !option;
+  $('municipality-result').hidden = !option || municipalityComparison.open;
   if (option) {
-    const url = `${resultsBase}municipio/?ine=${code}&lang=de`;
+    const url = municipalityUrl(code);
     frame.title = `${option.textContent} · Ergebnis der Parlamentswahl`;
     if (frame.src !== url) frame.src = url;
     $('municipality-direct').href = url;
@@ -78,6 +85,34 @@ function showMunicipality(code) {
     frame.removeAttribute('src');
   }
   for (const button of $('municipality-favorites').children) button.setAttribute('aria-pressed', String(button.value === code));
+}
+
+function renderMunicipalityComparison() {
+  const available = favoriteMunicipalities.length >= 2;
+  municipalityComparison.hidden = !available;
+  if (!available) municipalityComparison.open = false;
+  const [left, right] = municipalitySides.map(({ select }) => select.value);
+  const first = favoriteMunicipalities.includes(left) ? left : favoriteMunicipalities[0];
+  const second = favoriteMunicipalities.includes(right) && right !== first ? right : favoriteMunicipalities.find(code => code !== first);
+  const selection = [first, second];
+  for (const [index, side] of municipalitySides.entries()) {
+    const code = selection[index];
+    side.select.replaceChildren(...favoriteMunicipalities.map(favorite => {
+      const option = document.createElement('option');
+      option.value = favorite;
+      option.textContent = municipalities.get(favorite).textContent;
+      option.disabled = favorite === selection[1 - index];
+      return option;
+    }));
+    side.select.value = code || '';
+    if (available && municipalityComparison.open) {
+      const url = municipalityUrl(code);
+      side.frame.title = `${municipalities.get(code).textContent} · Wahlbeteiligung und Wahlergebnis`;
+      if (side.frame.src !== url) side.frame.src = url;
+      side.link.href = url;
+    } else if (side.frame.hasAttribute('src')) side.frame.removeAttribute('src');
+  }
+  $('municipality-result').hidden = !currentMunicipality || municipalityComparison.open;
 }
 
 function renderMunicipalityFavorites() {
@@ -97,6 +132,7 @@ function renderMunicipalityFavorites() {
   municipalityPicker.value = '';
   $('municipality-add').disabled = true;
   showMunicipality(favoriteMunicipalities.includes(currentMunicipality) ? currentMunicipality : favoriteMunicipalities[0]);
+  renderMunicipalityComparison();
 }
 
 function saveMunicipalityFavorites() {
@@ -117,6 +153,8 @@ try {
   }
 } catch { /* The default favorites also work without storage. */ }
 renderMunicipalityFavorites();
+municipalityComparison.addEventListener('toggle', renderMunicipalityComparison);
+for (const side of municipalitySides) side.select.addEventListener('change', renderMunicipalityComparison);
 municipalityPicker.addEventListener('change', () => { $('municipality-add').disabled = !municipalityPicker.value; });
 $('municipality-form').addEventListener('submit', event => {
   event.preventDefault();
@@ -172,6 +210,7 @@ async function updateNews() {
     const response = await fetch('/api/wahlabend/news', { cache: 'no-store', signal: AbortSignal.timeout(12_000) });
     if (!response.ok) throw new Error('Nachrichtenfeed nicht erreichbar');
     const data = await response.json();
+    showTickerNews(data.latestOfficial);
     showNews('election-news', data.items);
     $('news-attribution').hidden = !data.items.some(item => item.source === 'La Moncloa');
     const officialItems = data.officialItems ?? [];
@@ -203,7 +242,7 @@ for (const button of buttons) button.addEventListener('click', () => {
 });
 $('seat-comparison-link').addEventListener('click', openSeatComparison);
 if (window.location.hash === '#sitzvergleich') openSeatComparison();
-function update() { updateElectionPhase(); updateSchedule(); void updateNews(); }
+function update() { updateElectionPhase(); updateSchedule(); void updateNews(); void updateOverview(); }
 update();
 setInterval(update, updateInterval);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });

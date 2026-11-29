@@ -1,0 +1,190 @@
+const $ = id => document.getElementById(id);
+const madrid = 'Europe/Madrid';
+const dateLabel = new Intl.DateTimeFormat('de-DE', { timeZone: madrid, day: '2-digit', month: '2-digit' });
+const timeLabel = new Intl.DateTimeFormat('de-DE', { timeZone: madrid, hour: '2-digit', minute: '2-digit' });
+const secondsLabel = new Intl.DateTimeFormat('de-DE', { timeZone: madrid, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
+const signed = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
+const percent = value => value === null ? '—' : `${number.format(value)} %`;
+const voteTime = value => new Date(value);
+const visitKey = 'politik-29n-last-visit';
+let previousVisit = {};
+try { previousVisit = JSON.parse(localStorage.getItem(visitKey)) || {}; } catch { /* The ticker works without storage. */ }
+const visit = { ...previousVisit };
+const svgNS = 'http://www.w3.org/2000/svg';
+const majority = 176;
+const selectedParties = new Set();
+let history = [], overviewSignature, selectionMade = false;
+
+function updateVisit(field, timestamp) {
+  if (!timestamp || timestamp <= (visit[field] || '')) return;
+  visit[field] = timestamp;
+  try { localStorage.setItem(visitKey, JSON.stringify(visit)); } catch { /* Comparing visits is optional. */ }
+  if (!previousVisit.news && !previousVisit.result) return;
+  const changes = [];
+  if (visit.news && visit.news > (previousVisit.news || '')) changes.push('eine neue amtliche Meldung');
+  if (visit.result && visit.result > (previousVisit.result || '')) changes.push('ein neuer Ergebnisstand');
+  const note = $('ticker-changes');
+  note.hidden = !changes.length;
+  if (changes.length) note.textContent = `Seit Deinem letzten Besuch: ${changes.join(' und ')}.`;
+}
+
+export function showTickerNews(item) {
+  if (!item) return;
+  const stamp = voteTime(item.time);
+  $('ticker-news').textContent = `${dateLabel.format(stamp)}, ${timeLabel.format(stamp)} Uhr · ${item.summary}`;
+  const link = $('ticker-original');
+  link.href = item.url;
+  link.lang = 'es';
+  link.textContent = item.title;
+  link.hidden = false;
+  updateVisit('news', item.time);
+}
+
+export function showTickerSchedule(next) {
+  const description = next?.time.nextElementSibling?.textContent;
+  $('ticker-next').textContent = next ? `${next.time.textContent} Uhr · ${description}` : 'Alle geplanten Termine des Wahltags sind vorbei.';
+}
+
+function showTickerResult(result) {
+  if (!result) return;
+  const exact = result.counted === null ? 'Ergebnisstand' : `${percent(result.counted)} ausgezählt`;
+  const status = result.status === 'final' ? 'Endergebnis' : 'vorläufig';
+  $('ticker-count').textContent = `${exact} · ${status} · ${timeLabel.format(voteTime(result.time))} Uhr`;
+  $('ticker-result-source').href = result.sourceUrl;
+  $('ticker-result-attribution').hidden = false;
+  for (const link of document.querySelectorAll('.official-result-link')) link.href = result.sourceUrl;
+  updateVisit('result', result.time);
+}
+
+function tableRow(label, columns) {
+  const row = document.createElement('tr');
+  const heading = document.createElement('th');
+  heading.scope = 'row';
+  heading.textContent = label;
+  row.append(heading);
+  for (const value of columns) {
+    const cell = document.createElement('td');
+    cell.textContent = value;
+    row.append(cell);
+  }
+  return row;
+}
+
+function showPollComparison(polls, result) {
+  const status = result ? result.status === 'final' ? 'Amtliches Endergebnis.' : 'Vorläufige Stimmenanteile. Die Abweichung kann sich während der Auszählung ändern.' : 'Das Ergebnis wird ergänzt, sobald geprüfte Wahldaten vorliegen.';
+  $('poll-comparison-status').textContent = `${polls.pollster}, Feldende ${dateLabel.format(voteTime(polls.date))} · 7-Tage-Durchschnitt bis ${dateLabel.format(voteTime(polls.averageDate))} ${status}`;
+  const rows = polls.rows.map(row => tableRow(row.party, [
+    percent(row.poll), percent(row.average), percent(row.result), row.difference === null ? '—' : `${signed.format(row.difference)} Pp.`,
+  ]));
+  $('poll-comparison-rows').replaceChildren(...rows);
+  $('poll-comparison-table').hidden = !rows.length;
+  const source = $('poll-comparison-source');
+  source.hidden = !polls.pollSource;
+  if (polls.pollSource) source.href = polls.pollSource;
+  $('poll-result-sources').hidden = !result;
+  $('poll-comparison-sources').hidden = !polls.pollSource && !result;
+}
+
+function svgElement(tag, attributes, text) {
+  const element = document.createElementNS(svgNS, tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function drawHistory(points) {
+  const first = Date.parse(points[0].time), last = Date.parse(points.at(-1).time);
+  const x = stamp => 42 + (Date.parse(stamp) - first) / (last - first) * 550;
+  const topSeats = Math.max(200, Math.ceil(Math.max(...points.map(point => point.total)) / 50) * 50);
+  const y = seats => 203 - seats / topSeats * 172;
+  const chart = $('history-chart');
+  const grid = [0, Math.round(topSeats / 2), topSeats].flatMap(seats => [
+    svgElement('line', { x1: 42, x2: 592, y1: y(seats), y2: y(seats), class: 'history-grid-line' }),
+    svgElement('text', { x: 35, y: y(seats) + 4, 'text-anchor': 'end' }, String(seats)),
+  ]);
+  const path = points.slice(1).reduce((commands, point) => `${commands} H${x(point.time).toFixed(2)} V${y(point.total).toFixed(2)}`, `M${x(points[0].time)} ${y(points[0].total).toFixed(2)}`);
+  chart.replaceChildren(...grid,
+    svgElement('line', { x1: 42, x2: 592, y1: y(majority), y2: y(majority), class: 'history-majority-line' }),
+    svgElement('text', { x: 588, y: y(majority) - 7, 'text-anchor': 'end' }, `${majority} · Mehrheit`),
+    svgElement('path', { d: path, class: 'history-series' }),
+    svgElement('circle', { cx: x(points.at(-1).time), cy: y(points.at(-1).total), r: 4, class: 'history-marker' }),
+    svgElement('text', { x: 42, y: 228 }, timeLabel.format(new Date(first))),
+    svgElement('text', { x: 592, y: 228, 'text-anchor': 'end' }, timeLabel.format(new Date(last))),
+  );
+}
+
+function renderHistorySeries() {
+  const points = history.map(point => ({
+    time: point.time, total: point.seats.filter(party => selectedParties.has(party.id)).reduce((sum, party) => sum + party.seats, 0),
+  }));
+  const last = points.at(-1);
+  const status = $('history-majority');
+  const show = Boolean(last && selectedParties.size);
+  if (show) {
+    const detail = last.total >= majority ? 'absolute Mehrheit erreicht' : `noch ${majority - last.total} bis zur absoluten Mehrheit`;
+    status.textContent = `${last.total} Sitze · ${detail} · Stand ${timeLabel.format(voteTime(last.time))} Uhr`;
+  } else status.textContent = 'Wähle eine oder mehrere Parteien aus.';
+  $('history-figure').hidden = !show || points.length < 2;
+  $('history-table-wrap').hidden = !show || points.length < 2;
+  if (!show || points.length < 2) return;
+  const changes = points.slice(1).flatMap((point, i) => {
+    const before = points[i].total;
+    const difference = point.total - before;
+    if (!difference) return [];
+    const crossing = before < majority && point.total >= majority ? ' · Mehrheit erreicht' : before >= majority && point.total < majority ? ' · Mehrheit verloren' : '';
+    const stamp = voteTime(point.time);
+    return [tableRow(`${dateLabel.format(stamp)}, ${secondsLabel.format(stamp)}`, [String(point.total), signed.format(difference) + crossing])];
+  });
+  $('history-rows').replaceChildren(...(changes.length ? changes.slice(-8).reverse() : [tableRow('Seit dem ersten Stand', [String(last.total), 'Unverändert'])]));
+  drawHistory(points);
+}
+
+function showHistory(points) {
+  history = points;
+  const last = points.at(-1);
+  $('count-history-data').hidden = !last;
+  $('count-history-status').textContent = points.length > 1 ? `${points.length} gespeicherte Sitzstände im Congreso.` : last ? 'Der erste Sitzstand liegt vor. Die Grafik erscheint mit dem nächsten Stand.' : 'Der Verlauf beginnt mit den ersten veröffentlichten Sitzzahlen.';
+  if (!last) return;
+  if (!selectionMade) {
+    selectedParties.add(last.seats[0].id);
+    selectionMade = true;
+  }
+  const options = $('history-options');
+  const shown = new Set([...options.querySelectorAll('input')].map(input => input.value));
+  const parties = new Map([...last.seats, ...points.flatMap(point => point.seats)].map(party => [party.id, party.label]));
+  for (const [id, party] of parties) {
+    if (shown.has(id)) continue;
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = id;
+    input.checked = selectedParties.has(id);
+    input.addEventListener('change', () => {
+      if (input.checked) selectedParties.add(id);
+      else selectedParties.delete(id);
+      renderHistorySeries();
+    });
+    label.append(input, party);
+    options.append(label);
+  }
+  renderHistorySeries();
+}
+
+let pending;
+export async function updateOverview() {
+  if (document.hidden || pending) return;
+  pending = true;
+  try {
+    const response = await fetch('/api/wahlabend/overview', { cache: 'no-store', signal: AbortSignal.timeout(8_000) });
+    if (!response.ok) return;
+    const data = await response.json();
+    const signature = JSON.stringify(data);
+    if (signature === overviewSignature) return;
+    showTickerResult(data.result);
+    showPollComparison(data.polls, data.result);
+    showHistory(data.history);
+    overviewSignature = signature;
+  } catch { /* Retain the last displayed data and official links. */ }
+  finally { pending = false; }
+}

@@ -49,4 +49,6 @@ test('the official timeline keeps election-day announcements even outside the la
   assert.equal(data.items.length, 16);
   assert.ok(data.items.every(item => item.source === 'RTVE Noticias'));
   assert.deepEqual(data.officialItems.map(item => item.url), [official]);
+  assert.equal(data.latestOfficial.url, official);
+  assert.match(data.latestOfficial.summary, /Einrichtung der Wahllokale/);
 });
