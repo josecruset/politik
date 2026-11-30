@@ -55,7 +55,11 @@ function showTickerResult(result) {
   $('ticker-count').textContent = `${exact} · ${status} · ${timeLabel.format(voteTime(result.time))} Uhr`;
   $('ticker-result-source').href = result.sourceUrl;
   $('ticker-result-attribution').hidden = false;
-  for (const link of document.querySelectorAll('.official-result-link')) link.href = result.sourceUrl;
+  for (const link of document.querySelectorAll('.official-result-link')) {
+    link.href = result.sourceUrl;
+    link.textContent = result.sourceKind === 'intermediary' ? 'Elecciones 29N (Datenanbieter)' : 'Spanisches Innenministerium';
+  }
+  $('ticker-result-source').textContent = result.sourceKind === 'intermediary' ? 'Ergebnisquelle: Elecciones 29N' : 'Amtliches Ergebnisportal';
   updateVisit('result', result.time);
 }
 
@@ -76,6 +80,7 @@ function tableRow(label, columns) {
 function showPollComparison(polls, result) {
   const status = result ? result.status === 'final' ? 'Amtliches Endergebnis.' : 'Vorläufige Stimmenanteile. Die Abweichung kann sich während der Auszählung ändern.' : 'Das Ergebnis wird ergänzt, sobald geprüfte Wahldaten vorliegen.';
   $('poll-comparison-status').textContent = `${polls.pollster}, Feldende ${dateLabel.format(voteTime(polls.date))} · 7-Tage-Durchschnitt bis ${dateLabel.format(voteTime(polls.averageDate))} ${status}`;
+  if (result) $('poll-comparison-status').textContent += ` Stand ${dateLabel.format(voteTime(result.time))}, ${timeLabel.format(voteTime(result.time))} Uhr · ${percent(result.counted)} ausgezählt. ${result.sourceNote || ''}`;
   const rows = polls.rows.map(row => tableRow(row.party, [
     percent(row.poll), percent(row.average), percent(row.result), row.difference === null ? '—' : `${signed.format(row.difference)} Pp.`,
   ]));

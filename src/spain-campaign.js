@@ -88,7 +88,7 @@ export function selectCampaignPolls(polls) {
 }
 
 export function campaignElectionParty(name) {
-  const mapping = { EHBILDU: 'EH Bildu', 'EAJ-PNV': 'PNV', CCA: 'CCa', 'CC-PNC': 'CCa', ADELANTEANDALUCIA: 'AA', FRENTEAMPLIO: 'FA', FRONTVALENCIA: 'FV' };
+  const mapping = { JUNTS: 'Junts', EHBILDU: 'EH Bildu', 'EAJ-PNV': 'PNV', CCA: 'CCa', 'CC-PNC': 'CCa', ADELANTEANDALUCIA: 'AA', FRENTEAMPLIO: 'FA', FRONTVALENCIA: 'FV' };
   const key = mapping[name] || name;
   return partyIds.has(key) ? key : null;
 }

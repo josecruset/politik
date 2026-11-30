@@ -5,7 +5,22 @@ import { closestSeat } from './election-extras.js';
 import { SPAIN_2026_ELECTION_DATE, SPAIN_2026_RESULTS_START, spainResultPartyId } from './spain.js';
 
 const publicFeed = 'https://datos.29nresponde.es/resultados-29n.json';
-const permittedSourceHosts = new Set(['resultados.29neleccionesgenerales.es', 'resultados.29neleccionesgenerales.com', 'infoelectoral.interior.gob.es', 'www.interior.gob.es', 'www.boe.es']);
+const permittedSourceHosts = new Set(['resultados.29neleccionesgenerales.es', 'resultados.29neleccionesgenerales.com', 'infoelectoral.interior.gob.es', 'www.interior.gob.es', 'www.boe.es', 'generales29n.com']);
+// Congreso candidacies: BOE-A-2026-23103. Match ballot names rather than
+// provider family IDs (e.g. "sumar" is an editorial family, not FA).
+const resultAliases = {
+  'PSC': 'PSOE', 'PSC-PSOE': 'PSOE', 'PSE-EE(PSOE)': 'PSOE',
+  'PSIB-PSOE': 'PSOE', 'PSDEG-PSOE': 'PSOE', 'PSN-PSOE': 'PSOE',
+  'JXCAT': 'Junts',
+  'FRENTEAMPLIO-FRONTEZABALA': 'FA', 'FRENTEAMPLIO-FRONTEAMPLA': 'FA',
+  'COMUNS-FRONTAMPLI': 'FA', 'ARAMES-EU-MS': 'FA', 'CHA-IU-MS-FRENTEAMPLIO': 'FA',
+  'COMPROMIS-EUPV-PODEM-ERPV': 'FV', 'CCa-1ºCAN': 'CCa', '1ºCAN-CCa': 'CCa',
+};
+function resultParty(label) {
+  const normalized = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[. '’]/g, '').toUpperCase();
+  const alias = Object.entries(resultAliases).find(([key]) => key.toUpperCase() === normalized)?.[1];
+  return spainResultPartyId(alias || label);
+}
 const maxSamples = 720;
 const maxBytes = 2 * 1024 * 1024;
 const count = value => Number.isSafeInteger(value) && value >= 0;
@@ -40,7 +55,7 @@ export function parseNationalResults(data, now = Date.now()) {
       if (count(candidate.escanos)) { party.seats += candidate.escanos; districtSeats += candidate.escanos; }
       else completeSeats = false;
       parties.set(key, party);
-      const pollId = spainResultPartyId(label) || spainResultPartyId(key);
+      const pollId = resultParty(label);
       if (pollId) votesByPollParty.set(pollId, (votesByPollParty.get(pollId) || 0) + candidate.votos);
     }
     if (districtVotes && (!completeSeats || !count(district.escanos) || districtSeats > district.escanos || districtSeats === 0)) seatsAvailable = false;
@@ -55,8 +70,10 @@ export function parseNationalResults(data, now = Date.now()) {
   const voteShares = Object.fromEntries([...votesByPollParty].map(([id, votes]) => [id, tidy(votes / validVotes * 100)]));
   const publishedSeats = seatsAvailable && reportedSeats > 0;
   return {
-    time: new Date(time).toISOString(), status: data.tipo === 'oficial' ? 'final' : 'provisional', counted: percent(data.escrutado),
+    time: new Date(time).toISOString(), status: data.tipo === 'oficial' && source.hostname !== 'generales29n.com' ? 'final' : 'provisional', counted: percent(data.escrutado),
     sourceUrl: source.href, voteShares,
+    sourceKind: source.hostname === 'generales29n.com' ? 'intermediary' : 'official',
+    sourceNote: source.hostname === 'generales29n.com' ? 'Vorläufiger Anbieterstand: Innenministerium laut Elecciones 29N; Originalportal beim Quellenabgleich nicht abrufbar (HTTP 403).' : null,
     leaders: [...parties.values()].filter(party => party.votes > 0).sort((a, b) => b.votes - a.votes)
       .slice(0, 5).map(party => ({ label: party.label, pct: tidy(party.votes / validVotes * 100), seats: publishedSeats ? party.seats : null })),
     closeSeats: margins.sort((a, b) => a.extraVotes - b.extraVotes || a.district.localeCompare(b.district)).slice(0, 5),
@@ -81,7 +98,7 @@ export function electionPollComparison(data, voteShares = {}) {
   const average = candidateAverage?.date >= campaignAverage.date ? candidateAverage : campaignAverage;
   const parties = new Map([...archiveParties, ...(data?.parties || [])].map(party => [party.id, party.label]));
   const rows = [...parties].map(([id, party]) => {
-    const poll = percent(latest.values[id]), mean = percent(average.values[id]?.value), result = percent(voteShares[id]);
+    const poll = percent(latest.values[id]), mean = percent(average.values[id]?.value) === null ? null : tidy(average.values[id].value), result = percent(voteShares[id]);
     return { party, poll, average: mean, result, difference: mean !== null && result !== null ? tidy(result - mean) : null };
   }).filter(row => row.poll !== null || row.average !== null || row.result !== null)
     .sort((a, b) => (b.result ?? b.average ?? b.poll) - (a.result ?? a.average ?? a.poll));
@@ -127,6 +144,7 @@ export async function createElectionResults(cacheDir, fetchSource = fetch, now =
         chunks.push(chunk);
       }
       const snapshot = parseNationalResults(JSON.parse(Buffer.concat(chunks).toString('utf8')), now());
+      if (!snapshot) throw new Error('Ergebnisstand nicht validierbar');
       const updated = recordElectionResult(state, snapshot);
       if (updated !== state) {
         await mkdir(cacheDir, { recursive: true });

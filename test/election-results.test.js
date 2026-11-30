@@ -96,3 +96,34 @@ test('a single scheduled upstream read is shared and saved seats survive a resta
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+// Regression for the production feed's provenance and regional ballot names.
+test('provider source stays provisional and candidacy aliases do not use editorial family IDs', () => {
+  const data = structuredClone(feed);
+  data.fuente.url = 'https://generales29n.com/';
+  data.tipo = 'oficial';
+  data.circunscripciones = [{ nombre: 'Test', blancos: 10, candidaturas: [
+    { siglas: 'PSC', votos: 100, id: 'psoe' },
+    { siglas: 'PSdeG-PSOE', votos: 100, id: 'psdeg' },
+    { siglas: 'UPN-PP', votos: 100, id: 'upn' },
+    { siglas: 'COMUNS-FRONT AMPLI', votos: 100, id: 'sumar' },
+    { siglas: 'COMPROMIS-EUPV-PODEM-ERPV', votos: 100, id: 'podemos' },
+    { siglas: 'JxCat', votos: 100, id: 'junts' },
+    { siglas: 'PODEMOS', votos: 100, id: 'podemos-only' },
+    { siglas: 'NC-BC, PODEMOS, IU, SUMAR', votos: 100, id: 'canary' },
+    { siglas: 'Unknown', votos: 190, id: 'pp' },
+  ] }];
+  const result = parseNationalResults(data, Date.parse(time));
+  assert.equal(result.status, 'provisional');
+  assert.equal(result.sourceKind, 'intermediary');
+  assert.match(result.sourceNote, /HTTP 403/);
+  assert.deepEqual(result.voteShares, { 'es-psoe': 20, 'es-fa': 10, 'es-fv': 10, 'es-junts': 10, 'es-podemos': 10 });
+  assert.ok(electionPollComparison(null, result.voteShares).rows.some(row => row.party === 'Junts' && row.result === 10));
+});
+
+test('percentage point difference agrees with the displayed rounded average', () => {
+  const compare = electionPollComparison({ points: [{ date: '2026-11-23', values: { 'es-pp': { value: 31.0333 } } }] }, { 'es-pp': 32.95 });
+  const row = compare.rows.find(row => row.party === 'PP');
+  assert.equal(row.average, 31.03);
+  assert.equal(row.difference, 1.92);
+});
