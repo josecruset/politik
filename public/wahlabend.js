@@ -1,5 +1,6 @@
 import { showTickerNews, showTickerSchedule, updateOverview } from './wahlabend-overview.js';
 import { refreshSelectedMunicipality } from './wahlabend-extras.js';
+import { setupProvinceMap } from './wahlabend-provinzen.js';
 
 const resultViews = {
   congreso: ['espana/?lang=de', 'Congreso · Ergebnisse in ganz Spanien', 900],
@@ -14,6 +15,7 @@ const resultsBegin = Date.parse('2026-11-29T21:00:00+01:00');
 const updateInterval = 60_000;
 const $ = id => document.getElementById(id);
 const resultsFrame = $('results-frame');
+const provinceMap = setupProvinceMap($, resultsFrame);
 const buttons = [...document.querySelectorAll('[data-result]')];
 const seatComparison = $('sitzvergleich');
 const schedule = [...document.querySelectorAll('.election-schedule time')].map(time => ({ time, date: Date.parse(time.dateTime) }));
@@ -37,6 +39,7 @@ function showResults(name) {
   for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.result === name));
   seatComparison.hidden = name !== 'congreso';
   currentView = name;
+  provinceMap.setActive(name === 'karte');
 }
 
 function openSeatComparison() {

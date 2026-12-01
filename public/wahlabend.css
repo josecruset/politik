@@ -96,3 +96,22 @@
 @media (max-width: 450px) {
   .election-panel { padding-inline: 11px; }
 }
+.province-controls { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 12px; }
+.province-controls label { display: grid; align-content: start; gap: 5px; font-size: 13px; min-width: 0; max-width: 100%; }
+.province-controls select { max-width: 100%; }
+.province-controls label[hidden], .results-frame[hidden] { display: none; }
+.province-analysis { --province-empty: #727d89; --province-tie: #a47b35; padding: 14px; border: 1px solid var(--border); border-radius: 8px; }
+.province-analysis h3 { font-size: 16px; }
+#province-map { display: block; width: 100%; max-height: 490px; margin: 0 auto 8px; }
+.province-inset { fill: none; stroke: var(--border); stroke-dasharray: 4 3; }
+.province-inset-label { fill: var(--secondary); font-size: 12px; }
+#province-shapes path, #province-shapes circle { cursor: pointer; stroke: var(--surface); stroke-width: .8; }
+#province-shapes :is(path, circle):hover, #province-shapes .province-selected { stroke: var(--text); stroke-width: 2; }
+.province-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0; margin: 0 0 14px; list-style: none; font-size: 13px; }
+.province-legend li { display: inline-flex; align-items: center; gap: 5px; }
+.province-detail { border-left: 3px solid var(--accent); margin: 0 0 14px; padding-left: 10px; }
+.province-detail h4, .province-detail p { margin: 0 0 4px; }
+.province-detail ol { margin: 0; padding-inline-start: 20px; font-size: 13px; line-height: 1.55; }
+.province-detail ol:empty { display: none; }
+.province-table summary { cursor: pointer; font-size: 13px; font-weight: 650; }
+.province-table td:nth-child(2) { white-space: normal; }

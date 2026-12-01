@@ -142,8 +142,49 @@
           </dl>
           <p class="election-source"><a href="https://www.boe.es/diario_boe/txt.php?id=BOE-A-2023-18907" target="_blank" rel="noopener">Amtliches Endergebnis 2023 (BOE)</a></p>
         </details>
+        <div id="province-filters" hidden>
+          <div class="province-controls" role="group" aria-label="Provinzkarte filtern">
+            <label for="province-criterion">Kriterium
+              <select id="province-criterion" class="election-button" disabled><option value="">Alle Stimmen</option></select>
+            </label>
+            <label id="province-group-label" for="province-group" hidden>Gemeindegruppe
+              <select id="province-group" class="election-button"></select>
+            </label>
+          </div>
+          <p id="province-load-status" class="context-note" role="status" hidden></p>
+          <section id="province-analysis" class="province-analysis" aria-labelledby="province-map-heading" hidden>
+            <h3 id="province-map-heading">Stimmenstärkste Liste nach Gemeindegruppe</h3>
+            <p id="province-coverage" class="context-note" aria-live="polite"></p>
+            <svg id="province-map" viewBox="0 0 620 597" role="img" aria-labelledby="province-map-heading">
+              <rect class="province-inset" x="16" y="489" width="235" height="98" rx="4"></rect>
+              <text class="province-inset-label" x="25" y="505">Kanarische Inseln</text>
+              <g id="province-shapes"></g>
+            </svg>
+            <ul id="province-legend" class="province-legend" aria-label="Wahlkreise je stärkster Liste"></ul>
+            <label class="election-scope" for="province-area">Wahlkreis
+              <select id="province-area" class="election-button"><option value="">Wahlkreis auswählen</option></select>
+            </label>
+            <div class="province-detail" id="province-detail" aria-live="polite" hidden>
+              <h4 id="province-detail-title"></h4>
+              <p id="province-detail-count" class="context-note"></p>
+              <ol id="province-detail-parties"></ol>
+            </div>
+            <details class="province-table">
+              <summary>Ergebnisse je Wahlkreis</summary>
+              <div class="election-table-scroll">
+                <table class="election-table" aria-label="Ergebnisse nach Wahlkreis und ausgewählter Gemeindegruppe">
+                  <thead><tr><th scope="col">Wahlkreis</th><th scope="col">Stärkste Liste</th><th scope="col">Stimmenanteil</th><th scope="col">Gemeinden</th></tr></thead>
+                  <tbody id="province-table-rows"></tbody>
+                </table>
+              </div>
+            </details>
+            <p id="province-method-coverage" class="election-source"></p>
+            <p class="election-source">Die Farbe zeigt die stärkste Liste nach Summe der Listenstimmen in den ausgewählten Gemeinden. Anteile beziehen sich auf Stimmen für Kandidaturen. Die Gemeindemerkmale beschreiben die Bevölkerung und die Stimmen gelten für die gesamte ausgewählte Gemeinde.</p>
+            <p class="election-source">Vorläufige Ergebnisse des <a href="https://resultados.29neleccionesgenerales.es/">spanischen Innenministeriums</a> über <a href="https://www.colpolsoc.org/colpolsoc/observatorio-electoral/elecciones-generales-2026/resultados-29n">COLPOLSOC</a>. Gemeindemerkmale von 2024: <a href="https://www.ine.es/dyngs/INEbase/operacion.htm?c=Estadistica_C&amp;cid=1254736177088&amp;idp=1254735976608&amp;menu=resultados">INE</a> über <a href="https://portalelectoral.com/datos-abiertos.html">Portal Electoral</a>. Kartengrundlage: <a href="https://api-features.ign.es/collections/administrativeunit">IGN España</a>, vereinfacht.</p>
+          </section>
+        </div>
         <iframe id="results-frame" class="results-frame" title="Congreso · Ergebnisse in ganz Spanien" src="https://generales29n.com/embed/v1/espana/?lang=de" height="900" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-        <p class="election-source">Quelle: Spanisches Innenministerium. Ergebnisse bereitgestellt von <a href="https://colorvivo.com/">Color Vivo Internet</a> über <a href="https://generales29n.com/resultados/">Elecciones 29N</a>. Vorläufige Sitze können sich bis zum Endergebnis ändern.</p>
+        <p id="results-provider-source" class="election-source">Quelle: Spanisches Innenministerium. Ergebnisse bereitgestellt von <a href="https://colorvivo.com/">Color Vivo Internet</a> über <a href="https://generales29n.com/resultados/">Elecciones 29N</a>. Vorläufige Sitze können sich bis zum Endergebnis ändern.</p>
         <p class="election-source"><a id="results-direct" href="https://generales29n.com/embed/v1/espana/?lang=de" target="_blank" rel="noopener">Diese Ansicht öffnen</a> · <a href="https://resultados.29neleccionesgenerales.es/" target="_blank" rel="noopener">Amtliches Ergebnisportal</a></p>
       </section>
       <section class="dashboard election-panel" id="auszaehlung" aria-labelledby="count-history-title">
