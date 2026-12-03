@@ -466,7 +466,8 @@ function populateRegions() {
 
 function readLocation() {
   const query = new URLSearchParams(location.search);
-  selectedCountry = countryRegions.has(query.get('country')) ? query.get('country') : 'de';
+  const country = query.get('country');
+  selectedCountry = countryRegions.has(country) ? country : language;
   const region = query.get('region');
   selectedRegion = /^[a-z-]+$/.test(region || '') ? region : countryRegions.get(selectedCountry)[0].id;
   months = ['3', '12', '60'].includes(query.get('months')) ? query.get('months') : '12';
