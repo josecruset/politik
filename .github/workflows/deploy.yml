@@ -45,7 +45,16 @@ jobs:
             curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors --max-time 20 "https://$host/healthz" > /tmp/health.json
             node --input-type=module -e 'import fs from "node:fs"; const h=JSON.parse(fs.readFileSync("/tmp/health.json")); if(h.version!==process.env.REVISION || !h.dataReady)process.exit(1); console.log(h);'
             curl --fail --silent --show-error --head --max-time 20 "https://$host/" |
-              awk -v expected="$language" 'tolower($1)=="content-language:" { sub(/\r$/, "", $2); correct=($2==expected) } END { exit !correct }'
+              awk -v expected="$language" '
+                tolower($1)=="content-language:" { sub(/\r$/, "", $2); correct=($2==expected) }
+                tolower($1)=="x-robots-tag:" && tolower($0) ~ /noindex/ { blocked=1 }
+                END { exit (!correct || blocked) }'
+            curl --fail --silent --show-error --max-time 20 "https://$host/robots.txt" > /tmp/robots.txt
+            grep -Fx "Sitemap: https://$host/sitemap.xml" /tmp/robots.txt
+            curl --fail --silent --show-error --max-time 20 "https://$host/sitemap.xml" > /tmp/sitemap.xml
+            grep -F "<loc>https://$host/wahlabend</loc>" /tmp/sitemap.xml
+            curl --fail --silent --show-error --max-time 20 "https://$host/llms.txt" > /tmp/llms.txt
+            grep -Fx '# POLITIK.' /tmp/llms.txt
           done
       - name: Remove deployment key
         if: always()

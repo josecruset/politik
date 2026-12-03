@@ -167,7 +167,7 @@ Serverlayout:
 
 Das Deployment-Skript prüft den Archivinhalt, baut das Docker-Image, startet ausschließlich den Politik-Service und prüft Container-Gesundheit sowie den echten Datenimport. Bei einem Fehler nach dem Containerwechsel wird eine vorhandene Vorgängerversion wieder gestartet. GitHub prüft anschließend auf beiden Subdomains HTTPS, Datenbereitschaft, die erwartete Sprache der Startseite und die Commit-SHA. Der erste Rollout hat noch keine Vorgängerversion.
 
-Traefik verwendet den vorhandenen HTTPS-Einstieg `websecure`, den Let's-Encrypt-Resolver `myresolver` und `security-headers@file`. Es werden keine Hostports geöffnet. Der App-Prozess läuft als Benutzer `node` mit schreibgeschütztem Root-Dateisystem, ohne Linux-Capabilities und mit 256 MB Speicherlimit. Nur das Datenvolume und `/tmp` sind beschreibbar. Die Demo sendet `noindex`.
+Traefik verwendet den vorhandenen HTTPS-Einstieg `websecure`, den Let's-Encrypt-Resolver `myresolver` und `security-headers@file`. Es werden keine Hostports geöffnet. Der App-Prozess läuft als Benutzer `node` mit schreibgeschütztem Root-Dateisystem, ohne Linux-Capabilities und mit 256 MB Speicherlimit. Nur das Datenvolume und `/tmp` sind beschreibbar. Die öffentlichen HTML-Seiten auf beiden Sprach-Subdomains sind zur Indexierung freigegeben. Lokale Vorschauen und Datenendpunkte senden `noindex`.
 
 Änderungen an `compose.yaml` oder am hostseitigen Deployment-Skript sind Infrastrukturänderungen und müssen separat auf dem Demo-Server installiert werden. Reguläre Pushes übertragen nur die Anwendung und den Dockerfile.
 
@@ -175,7 +175,7 @@ Traefik verwendet den vorhandenen HTTPS-Einstieg `websecure`, den Let's-Encrypt-
 
 `politik.cruset.com` liefert Deutsch und startet beim Bundestag. `politica.cruset.com` liefert Spanisch und startet beim Congreso. Beide Traefik-Router zeigen auf denselben Container und denselben Datenbestand. Ein Sprachwechsel übernimmt die aktuelle Seite, die ausdrückliche Auswahl von Land, Wahlgebiet und Zeitraum sowie den Abschnitt. Alte Seitenlinks mit `lang=es` oder `lang=de` werden per HTTP 301 auf die passende Subdomain umgeleitet. Lokale Entwicklungsinstanzen verwenden weiterhin den Sprachparameter.
 
-Vor dem ersten Push mit beiden Sprach-Subdomains muss die aktualisierte `compose.yaml` auf dem Demo-Server unter `/root/politik/compose.yaml` bereitliegen. Das Deployment übernimmt die Router-Labels beim nächsten Containerwechsel. Anschließend soll Traefik über `myresolver` das Zertifikat für `politica.cruset.com` beziehen. Beide HTTPS-Adressen müssen dieselbe Revision melden. Browser-Speicher für Darstellung und Gemeindefavoriten gehört zur jeweiligen Subdomain.
+Vor dem ersten Push mit beiden Sprach-Subdomains muss die aktualisierte `compose.yaml` auf dem Demo-Server unter `/root/politik/compose.yaml` bereitliegen. Das Deployment übernimmt die Router-Labels beim nächsten Containerwechsel. Anschließend soll Traefik über `myresolver` das Zertifikat für `politica.cruset.com` beziehen. Beide HTTPS-Adressen müssen dieselbe Revision melden. Browser-Speicher für Darstellung und Gemeindefavoriten gehört zur jeweiligen Subdomain. Beide Hosts liefern unter `/robots.txt` den Verweis auf ihre `/sitemap.xml` mit den kanonischen Seiten. `/llms.txt` enthält eine Übersicht über die Inhalte und Datenquellen in der jeweiligen Sprache.
 
 ## Betrieb und Fehlerdiagnose
 

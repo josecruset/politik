@@ -1,0 +1,19 @@
+# POLITIK.
+
+> Encuestas, acontecimientos políticos y resultados electorales de Alemania, España y Estados Unidos. Esta guía corresponde a la versión en español.
+
+El idioma y el ámbito electoral se eligen por separado. El parámetro country indica el país en los enlaces de encuestas. La página indica la fecha y las fuentes de los datos. La última encuesta individual y la media móvil de siete días con el mismo peso por encuesta son medidas distintas. Un dato ausente no equivale a cero. Los modelos de escaños son simulaciones y los precios de mercado reflejan probabilidades implícitas. Los resultados oficiales se identifican por separado.
+
+## Páginas principales
+
+- [Encuestas y evolución de la intención de voto](https://politica.cruset.com/): El Congreso es la vista inicial. El selector permite consultar Cataluña, Barcelona, Alemania y Estados Unidos.
+- [Elecciones federales alemanas](https://politica.cruset.com/?country=de&region=bundestag): Tendencias del Bundestag. También se pueden consultar los estados federados.
+- [Noche electoral en España](https://politica.cruset.com/wahlabend): Resultados, escaños y participación con sus fuentes y el estado del escrutinio.
+- [Deutsche Fassung](https://politik.cruset.com/): Los mismos ámbitos electorales y datos con la interfaz en alemán.
+
+## Datos estructurados y metodología
+
+- [Encuestas al Congreso en JSON](https://politica.cruset.com/api/data?country=es&region=congreso&months=12): Última encuesta, evolución, fecha de actualización y fuentes. La fecha de cada encuesta corresponde al fin del trabajo de campo.
+- [Encuestas al Bundestag en JSON](https://politica.cruset.com/api/data?country=de&region=bundestag&months=12): Encuestas federales de Alemania, evolución y fuentes.
+- [Resumen de la noche electoral en JSON](https://politica.cruset.com/api/wahlabend/overview): Resultados publicados, participación y comparación con las últimas encuestas.
+- [Documentación y fuentes del proyecto](https://github.com/josecruset/politik#readme): Fuentes por ámbito electoral, criterios de selección de encuestas, cálculo de las medias y límites de las simulaciones.

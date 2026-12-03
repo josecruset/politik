@@ -1,4 +1,4 @@
-import { localizeMarkup, localizePage, siteLanguage } from './site-language.js';
+import { languageOrigins, localizeMarkup, localizePage, siteLanguage } from './site-language.js';
 import { pollingBannerFiles } from './polling-banner.js';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
@@ -116,6 +116,25 @@ async function refreshTurnout() {
   }
 }
 const files = { ...pollingBannerFiles, '/language.js': ['language.js', 'text/javascript'], '/messages-es.js': ['messages-es.js', 'text/javascript'], '/wahlabend-social-20261129.png': ['wahlabend-social-20261129.png', 'image/png'], '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend-provinzen.js': ['wahlabend-provinzen.js', 'text/javascript'], '/wahlabend-provinzen.json': ['wahlabend-provinzen.json', 'application/json'], '/wahlabend-overview.js': ['wahlabend-overview.js', 'text/javascript'], '/wahlabend-extras.js': ['wahlabend-extras.js', 'text/javascript'], '/wahlabend-streams.js': ['wahlabend-streams.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'] };
+const discoveryPaths = new Set(['/robots.txt', '/sitemap.xml', '/llms.txt']);
+const sitemapPaths = Object.keys(files).filter(path => files[path][1] === 'text/html' && (path === '/' || !path.endsWith('/')));
+const llmsFiles = Object.fromEntries(await Promise.all(
+  Object.keys(languageOrigins).map(async language => [
+    language, await readFile(new URL(`./content/llms-${language}.txt`, import.meta.url), 'utf8'),
+  ]),
+));
+function discoveryDocument(path, language) {
+  const origin = languageOrigins[language];
+  if (path === '/robots.txt') return {
+    type: 'text/plain',
+    body: `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`,
+  };
+  if (path === '/sitemap.xml') return {
+    type: 'application/xml',
+    body: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPaths.map(page => `  <url><loc>${origin}${page}</loc></url>`).join('\n')}\n</urlset>\n`,
+  };
+  return { type: 'text/plain', body: llmsFiles[language] };
+}
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const path = url.pathname;
@@ -125,13 +144,22 @@ const server = createServer(async (request, response) => {
   const defaultPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'";
   const framePolicy = path === '/wahlabend' || path === '/wahlabend/' ? '; frame-src https://generales29n.com https://www.youtube-nocookie.com' : '';
   response.setHeader('Content-Security-Policy', defaultPolicy + framePolicy);
-  response.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  const htmlPage = files[path]?.[1] === 'text/html';
+  const discovery = discoveryPaths.has(path);
+  if (!onLanguageHost || (!htmlPage && !discovery)) response.setHeader('X-Robots-Tag', 'noindex, nofollow');
   try {
     if (path === '/api/wahlabend/x') return await electionXFeed(request, response);
     if (!['GET', 'HEAD'].includes(request.method)) { response.writeHead(405, { Allow: 'GET, HEAD' }); return response.end(); }
-    if (redirect && files[path]?.[1] === 'text/html') {
+    if (redirect && (htmlPage || discovery)) {
       response.writeHead(301, { Location: redirect.href });
       return response.end();
+    }
+    if (discovery) {
+      const { type, body } = discoveryDocument(path, language);
+      response.setHeader('Content-Type', `${type}; charset=utf-8`);
+      response.setHeader('Cache-Control', 'no-cache');
+      if (path === '/llms.txt') response.setHeader('Content-Language', language);
+      return response.end(request.method === 'HEAD' ? undefined : body);
     }
     if (path === '/healthz') {
       response.setHeader('Content-Type', 'application/json');

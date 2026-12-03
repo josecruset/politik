@@ -90,8 +90,9 @@ test('social crawlers receive share metadata and a public full-size PNG without 
     const response = await requestAs(host, '/?country=es&region=congreso&months=3');
     assert.equal(response.status, 200);
     assert.equal(response.headers['content-language'], language);
-    assert.equal(response.headers['x-robots-tag'], 'noindex, nofollow');
+    assert.equal(response.headers['x-robots-tag'], undefined);
     const html = response.body;
+    assert.doesNotMatch(html, /<meta name="robots"[^>]*noindex/i);
     assert.ok(html.includes(`<html lang="${language}">`));
     assert.ok(html.includes(`<link rel="canonical" href="https://${host}/">`));
     assert.ok(html.includes(`<link rel="alternate" hreflang="${language}" href="https://${host}/">`));
@@ -102,6 +103,26 @@ test('social crawlers receive share metadata and a public full-size PNG without 
     const election = await requestAs(host, '/wahlabend/');
     assert.equal(election.headers['content-language'], language);
     assert.ok(election.body.includes(`<link rel="canonical" href="https://${host}/wahlabend">`));
+    assert.equal(election.headers['x-robots-tag'], undefined);
+
+    const robots = await requestAs(host, '/robots.txt');
+    assert.equal(robots.status, 200);
+    assert.equal(robots.body, `User-agent: *\nAllow: /\n\nSitemap: https://${host}/sitemap.xml\n`);
+    const sitemap = await requestAs(host, '/sitemap.xml');
+    assert.equal(sitemap.status, 200);
+    assert.match(sitemap.headers['content-type'], /^application\/xml/);
+    const locations = [...sitemap.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, location]) => location);
+    assert.deepEqual(locations, [`https://${host}/`, `https://${host}/wahlabend`]);
+    const llms = await requestAs(host, '/llms.txt');
+    assert.equal(llms.status, 200);
+    assert.match(llms.headers['content-type'], /^text\/plain/);
+    assert.equal(llms.headers['content-language'], language);
+    assert.match(llms.body, /^# POLITIK\.\n\n> /);
+    assert.match(llms.body, language === 'de' ? /## Startpunkte/ : /## Páginas principales/);
+    assert.ok(llms.body.includes(`https://${host}/wahlabend`));
+    const llmsHead = await requestAs(host, '/llms.txt', 'HEAD');
+    assert.equal(llmsHead.headers['content-language'], language);
+    assert.equal(llmsHead.body, '');
   }
   for (const method of ['GET', 'HEAD']) {
     const response = await requestAs(germanHost, '/wahlabend?lang=es&gemeinde=08019', method);
@@ -113,6 +134,9 @@ test('social crawlers receive share metadata and a public full-size PNG without 
   assert.equal(redirect.headers.location, `https://${germanHost}/?country=us&region=generic-ballot`);
   const context = await requestAs(spanishHost, '/api/context?country=es&region=congreso&lang=es');
   assert.equal(context.status, 200);
+  assert.match(context.headers['x-robots-tag'], /noindex/);
+  const localPreview = await fetch(base);
+  assert.match(localPreview.headers.get('x-robots-tag'), /noindex/);
   const head = await fetch(base + '/wahlabend-social-20261129.png', { method: 'HEAD', headers });
   assert.equal(head.status, 200);
   assert.equal(head.headers.get('content-type'), 'image/png');

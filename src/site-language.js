@@ -8,7 +8,7 @@ const localizeText = text => {
   return match ? text.replace(text.trim(), () => escapeText(match)) : text;
 };
 
-const languageOrigins = {
+export const languageOrigins = {
   de: 'https://politik.cruset.com',
   es: 'https://politica.cruset.com',
 };

@@ -1,0 +1,19 @@
+# POLITIK.
+
+> Wahlumfragen, politische Ereignisse und Wahlergebnisse für Deutschland, Spanien und die USA. Diese Übersicht gehört zur deutschen Sprachfassung.
+
+Sprache und Wahlgebiet sind unabhängig. Das Land in Umfragelinks wird durch den Parameter country bestimmt. Die Seite kennzeichnet den Datenstand und nennt die jeweiligen Quellen. Die letzte Einzelumfrage und der gleichgewichtete gleitende 7-Tage-Durchschnitt sind unterschiedliche Messwerte. Fehlende Werte entsprechen keiner Null. Sitzmodelle sind Szenarien und Marktpreise beschreiben implizite Wahrscheinlichkeiten. Amtliche Wahlergebnisse sind separat gekennzeichnet.
+
+## Startpunkte
+
+- [Umfrageübersicht](https://politik.cruset.com/): Bundestagswahl als Startansicht, mit Auswahl für Bundesländer, Spanien und die USA.
+- [Spanien im Umfragevergleich](https://politik.cruset.com/?country=es&region=congreso): Umfragen zum Congreso. Über die Wahlgebietsauswahl sind auch Katalonien und Barcelona verfügbar.
+- [Wahlabend in Spanien](https://politik.cruset.com/wahlabend): Ergebnisse, Sitzverteilung und Wahlbeteiligung mit Quellen und Stand der Auszählung.
+- [Versión en español](https://politica.cruset.com/): Dieselben Wahlgebiete und Daten mit spanischer Oberfläche.
+
+## Strukturierte Daten und Methodik
+
+- [Bundestagsumfragen als JSON](https://politik.cruset.com/api/data?country=de&region=bundestag&months=12): Letzte Einzelumfrage, Verlauf, Datenstand und Quellen.
+- [Congreso-Umfragen als JSON](https://politik.cruset.com/api/data?country=es&region=congreso&months=12): Nationale Parlamentsumfragen. Der Zeitstempel der Erhebung richtet sich nach dem Befragungsende.
+- [Wahlabend-Übersicht als JSON](https://politik.cruset.com/api/wahlabend/overview): Veröffentlichte Ergebnisstände, Beteiligung und Vergleich mit den letzten Umfragen.
+- [Dokumentation und Quellen](https://github.com/josecruset/politik#readme): Quellen je Wahlgebiet, Erhebungsregeln, Mittelwertbildung und Grenzen der Sitzmodelle.
