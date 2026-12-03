@@ -50,3 +50,31 @@ test('Spanish political chronology covers all events while retaining source link
     }
   }
 });
+
+test('the homepage banner uses the flag, party logos and poll destination of its language', async () => {
+  const template = await page('index');
+  const variants = [
+    { language: 'de', url: '/', title: 'Deutschland im Umfragevergleich', flag: 'flag-de.svg',
+      logos: ['cdu', 'csu', 'afd', 'spd', 'gruene', 'linke', 'bsw', 'fdp'],
+      destination: '/?country=de&amp;region=bundestag#umfragen' },
+    { language: 'es', url: '/?lang=es', title: 'España en las encuestas', flag: 'flag-es.png',
+      logos: ['pp', 'psoe', 'vox', 'sumar', 'podemos', 'erc', 'junts'],
+      destination: '/?lang=es&amp;country=es&amp;region=congreso#umfragen' },
+  ];
+  for (const { language, url, title, flag, logos, destination } of variants) {
+    const html = localizePage(template, language, new URL(url, 'http://localhost'));
+    const banner = html.match(/<section class="polling-banner"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    assert.ok(banner);
+    assert.ok(banner.includes(`id="polling-banner-title">${title}</h2>`));
+    assert.ok(banner.includes(`href="${destination}"`));
+    const images = [...banner.matchAll(/src="\/polling-banner\/([^"]+)"/g)].map(([, image]) => image);
+    assert.deepEqual(images, [flag, ...logos.map(logo => `${logo}.svg`)]);
+    for (const image of images) {
+      const file = await readFile(new URL(`../public/polling-banner/${image}`, import.meta.url));
+      assert.ok(file.length);
+    }
+    assert.ok(html.includes('id="home-election"'));
+  }
+  const election = localizePage(await page('wahlabend'), 'es', new URL('http://localhost/wahlabend?lang=es'));
+  assert.doesNotMatch(election, /id="polling-banner-title"/);
+});

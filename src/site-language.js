@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { renderPollingBanner } from './polling-banner.js';
 
 const spanish = JSON.parse(await readFile(new URL('./content/site-es.json', import.meta.url), 'utf8'));
 const escapeText = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -17,7 +18,9 @@ export function localizePage(html, language, url) {
   const meta = language === 'es'
     ? localized.replace(/((?:rel="canonical" href|property="og:url" content)="https:\/\/politik\.cruset\.com[^"]*)"/g, '$1?lang=es"')
     : localized;
-  return meta.replace('<!-- LANGUAGE_SWITCH -->', () => link);
+  return meta
+    .replace('<!-- LANGUAGE_SWITCH -->', () => link)
+    .replace('<!-- POLLING_BANNER -->', () => renderPollingBanner(language));
 }
 
 export function localizeMarkup(html, language) {

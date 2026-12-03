@@ -58,6 +58,16 @@ test('social crawlers receive share metadata and a public full-size PNG without 
       assert.match(html, /id="wahlbeteiligung"/);
     }
   }
+  for (const [path, total] of [['/', 9], ['/?lang=es', 8]]) {
+    const html = await (await fetch(base + path)).text();
+    const images = [...html.matchAll(/src="(\/polling-banner\/[^"]+)"/g)].map(([, image]) => image);
+    assert.equal(images.length, total);
+    await Promise.all(images.map(async image => {
+      const asset = await fetch(base + image, { method: 'HEAD' });
+      assert.equal(asset.status, 200, image);
+      assert.match(asset.headers.get('content-type'), image.endsWith('.png') ? /^image\/png/ : /^image\/svg\+xml/);
+    }));
+  }
   const head = await fetch(base + '/wahlabend-social-20261129.png', { method: 'HEAD', headers });
   assert.equal(head.status, 200);
   assert.equal(head.headers.get('content-type'), 'image/png');
