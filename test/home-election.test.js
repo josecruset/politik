@@ -15,10 +15,9 @@ test('homepage switches at 08:00 Madrid time even when results are unavailable',
   assert.equal(new Date(HOME_ELECTION_SWITCH).toISOString(), '2026-11-30T07:00:00.000Z');
   const before = renderHomeElection(html, null, null, HOME_ELECTION_SWITCH - 1);
   assert.match(before, /<a class="election-banner"/);
-  assert.match(before, /property="og:image"/);
   assert.match(before, /data-switch-delay="1"/);
   const after = renderHomeElection(html, null, null, HOME_ELECTION_SWITCH);
-  assert.doesNotMatch(after, /<a class="election-banner"|property="og:image"/);
+  assert.doesNotMatch(after, /<a class="election-banner"/);
   assert.match(after, /Ergebnis noch nicht verfügbar/);
   assert.match(after, /Amtliche Quelle/);
 });

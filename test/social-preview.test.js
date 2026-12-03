@@ -11,7 +11,7 @@ test('social crawlers receive share metadata and a public full-size PNG without 
   const directory = await mkdtemp(join(tmpdir(), 'politik-social-'));
   const entry = new URL('../src/server.js', import.meta.url).href;
   const child = spawn(process.execPath, ['--input-type=module', '-e', `
-    Date.now = () => Date.parse('2026-11-29T18:00:00Z');
+    Date.now = () => Date.parse('2026-12-03T10:00:00Z');
     globalThis.fetch = async () => { throw new Error('Offline social preview test'); };
     await import(${JSON.stringify(entry)});
   `], { env: { ...process.env, PORT: '0', DATA_DIR: directory }, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -35,30 +35,6 @@ test('social crawlers receive share metadata and a public full-size PNG without 
   });
   const base = `http://127.0.0.1:${port}`;
   const headers = { 'User-Agent': 'facebookexternalhit/1.1' };
-  for (const path of ['/', '/wahlabend', '/wahlabend/']) {
-    const response = await fetch(base + path, { headers });
-    assert.equal(response.status, 200);
-    const html = await response.text();
-    assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
-    assert.match(html, /<meta property="og:image:width" content="1200">/);
-    assert.match(html, /<meta property="og:image:height" content="630">/);
-    const image = new URL(/<meta property="og:image" content="([^"]+)">/.exec(html)[1]);
-    assert.equal(image.origin, 'https://politik.cruset.com');
-    const asset = await fetch(base + image.pathname, { headers });
-    assert.equal(asset.status, 200);
-    assert.equal(asset.headers.get('content-type'), 'image/png');
-    const bytes = Buffer.from(await asset.arrayBuffer());
-    assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
-    assert.equal(bytes.readUInt32BE(16), 1200);
-    assert.equal(bytes.readUInt32BE(20), 630);
-    assert.ok(bytes.length < 300_000);
-    if (path !== '/') {
-      assert.equal((html.match(/<h1\b/g) || []).length, 1);
-      assert.match(html, /id="election-phase"/);
-      assert.match(html, /id="livestreams"/);
-      assert.match(html, /id="wahlbeteiligung"/);
-    }
-  }
   for (const [path, total] of [['/', 9], ['/?lang=es', 8]]) {
     const html = await (await fetch(base + path)).text();
     const images = [...html.matchAll(/src="(\/polling-banner\/[^"]+)"/g)].map(([, image]) => image);
@@ -69,8 +45,8 @@ test('social crawlers receive share metadata and a public full-size PNG without 
       assert.match(asset.headers.get('content-type'), image.endsWith('.png') ? /^image\/png/ : /^image\/svg\+xml/);
     }));
   }
-  const requestAs = (host, path, method = 'GET') => new Promise((resolve, reject) => {
-    const req = request(base + path, { method, headers: { Host: host } }, response => {
+  const requestAs = (host, path, method = 'GET', extraHeaders = {}) => new Promise((resolve, reject) => {
+    const req = request(base + path, { method, headers: { ...extraHeaders, Host: host } }, response => {
       let body = '';
       response.setEncoding('utf8');
       response.on('data', chunk => { body += chunk; });
@@ -82,6 +58,46 @@ test('social crawlers receive share metadata and a public full-size PNG without 
   });
   const germanHost = 'politik.cruset.com';
   const spanishHost = 'politica.cruset.com';
+  const previews = [
+    [germanHost, '/', 'de_DE', 'Deutschland im Umfragevergleich', 'umfragen-de-v1.png'],
+    [spanishHost, '/', 'es_ES', 'España en las encuestas', 'encuestas-es-v1.png'],
+    [germanHost, '/wahlabend', 'de_DE', 'Spaniens Parlamentswahl 29N', 'wahlabend-29n-de-v1.png'],
+    [spanishHost, '/wahlabend/', 'es_ES', 'Elecciones generales 29N', 'elecciones-29n-es-v1.png'],
+  ];
+  for (const [host, path, locale, title, filename] of previews) {
+    const { status, body: html } = await requestAs(host, path, 'GET', headers);
+    assert.equal(status, 200);
+    const meta = key => new RegExp(`(?:property|name)="${key}" content="([^"]+)"`).exec(html)?.[1];
+    const image = new URL(meta('og:image'));
+    assert.equal(image.href, `https://${host}/social/${filename}`);
+    assert.equal(meta('og:locale'), locale);
+    assert.equal(meta('og:url'), `https://${host}${path === '/' ? '/' : '/wahlabend'}`);
+    assert.match(meta('og:title'), new RegExp(title));
+    assert.ok(meta('og:description'));
+    assert.ok(meta('og:image:alt'));
+    assert.equal(meta('og:image:width'), '1200');
+    assert.equal(meta('og:image:height'), '630');
+    assert.equal(meta('twitter:card'), 'summary_large_image');
+    assert.equal(meta('twitter:title'), meta('og:title'));
+    assert.equal(meta('twitter:description'), meta('og:description'));
+    assert.equal(meta('twitter:image'), image.href);
+    const asset = await fetch(base + image.pathname, { headers });
+    assert.equal(asset.status, 200);
+    assert.equal(asset.headers.get('content-type'), 'image/png');
+    const bytes = Buffer.from(await asset.arrayBuffer());
+    assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+    assert.equal(bytes.readUInt32BE(16), 1200);
+    assert.equal(bytes.readUInt32BE(20), 630);
+    assert.ok(bytes.length < 300_000);
+    if (path === '/') {
+      assert.match(html, /home-election-cta/);
+    } else {
+      assert.equal((html.match(/<h1\b/g) || []).length, 1);
+      assert.match(html, /id="election-phase"/);
+      assert.match(html, /id="livestreams"/);
+      assert.match(html, /id="wahlbeteiligung"/);
+    }
+  }
   const views = [
     { host: germanHost, language: 'de', other: spanishHost, target: 'Español', title: 'Deutschland im Umfragevergleich' },
     { host: spanishHost, language: 'es', other: germanHost, target: 'Deutsch', title: 'España en las encuestas' },

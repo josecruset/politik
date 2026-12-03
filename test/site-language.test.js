@@ -32,7 +32,10 @@ test('Spanish election embeds, result cards and their internal links use Spanish
   assert.match(spanish, /Resultado oficial provisional/);
   assert.match(spanish, /99,2 % escrutado/);
   assert.match(spanish, /152 escaños/);
-  assert.match(spanish, /href="\/wahlabend\?lang=es#ergebnisse"/);
+  assert.match(spanish, /<a class="home-election-cta" href="\/wahlabend\?lang=es#ergebnisse">/);
+  assert.match(spanish, /29<span>N<\/span>/);
+  assert.match(spanish, /Ver los resultados en detalle/);
+  assert.match(spanish, /href="https:\/\/resultados\.29neleccionesgenerales\.[^"]+">Fuente oficial/);
 });
 
 test('Spanish political chronology covers all events while retaining source links and original quotes', () => {

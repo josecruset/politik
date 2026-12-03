@@ -33,18 +33,25 @@ export function homeElectionCard(feed, provider, language = 'de') {
     const figures = [share, mandates].filter(Boolean).join(' · ');
     return `<div><dt>${escapeHtml(label)}</dt><dd>${figures}</dd></div>`;
   }).join('');
-  const details = result
-    ? `<p class="home-election-note">${stamp}${counted}</p>${rows ? `<dl class="home-election-parties" aria-label="Führende Listen">${rows}</dl>` : ''}`
-    : '<p class="home-election-note">Sobald geprüfte Zahlen vorliegen, erscheint hier der aktuelle Ergebnisstand.</p>';
+  const note = result ? stamp + counted : 'Sobald geprüfte Zahlen vorliegen, erscheint hier der aktuelle Ergebnisstand.';
   const source = result?.sourceUrl ?? SPAIN_2026_RESULTS_URL;
 
   return `<section class="home-election-card" aria-labelledby="home-election-title" data-final="${isFinal}">
-    <p class="eyebrow">NEUESTES WAHLERGEBNIS · 29. NOVEMBER 2026</p>
-    <h2 id="home-election-title">Spanien · Parlamentswahl (Congreso)</h2>
-    <p class="home-election-status">${status}</p>
-    ${details}
+    <div class="home-election-header">
+      <div>
+        <p class="eyebrow">NEUESTES WAHLERGEBNIS · 29. NOVEMBER 2026</p>
+        <h2 id="home-election-title">Spanien · Parlamentswahl (Congreso)</h2>
+        <p class="home-election-status">${status}</p>
+        <p class="home-election-note">${note}</p>
+      </div>
+      <a class="home-election-cta" href="/wahlabend#ergebnisse">
+        <span class="home-election-29n" aria-hidden="true">29<span>N</span></span>
+        <span>Ergebnisse im Detail</span>
+        <span class="home-election-arrow" aria-hidden="true">→</span>
+      </a>
+    </div>
+    ${rows ? `<dl class="home-election-parties" aria-label="Führende Listen">${rows}</dl>` : ''}
     <div class="home-election-links">
-      <a href="/wahlabend#ergebnisse">Ergebnisse im Detail</a>
       <a href="${escapeHtml(source)}">Amtliche Quelle</a>
     </div>
   </section>`;
@@ -53,8 +60,5 @@ export function homeElectionCard(feed, provider, language = 'de') {
 export function renderHomeElection(html, feed, provider, now = Date.now(), language = 'de') {
   const page = html.replace('HOME_ELECTION_DELAY', String(Math.max(0, HOME_ELECTION_SWITCH - now)));
   if (now < HOME_ELECTION_SWITCH) return page;
-  return page.replace(/<!-- HOME_ELECTION_START -->[\s\S]*?<!-- HOME_ELECTION_END -->/, () => homeElectionCard(feed, provider, language))
-    .replace(/<!-- HOME_ELECTION_SOCIAL_START -->[\s\S]*?<!-- HOME_ELECTION_SOCIAL_END -->/,
-      '<meta property="og:title" content="POLITIK. · Wahlergebnisse und Umfragetrends">\n' +
-      '  <meta property="og:description" content="Spaniens Parlamentswahlergebnis und Umfragetrends aus Deutschland, Spanien und den USA.">');
+  return page.replace(/<!-- HOME_ELECTION_START -->[\s\S]*?<!-- HOME_ELECTION_END -->/, () => homeElectionCard(feed, provider, language));
 }

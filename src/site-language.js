@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { renderPollingBanner } from './polling-banner.js';
+import { socialPreview } from './social-preview.js';
 
 const spanish = JSON.parse(await readFile(new URL('./content/site-es.json', import.meta.url), 'utf8'));
 const escapeText = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -51,7 +52,8 @@ export function localizePage(html, language, url, onLanguageHost = false) {
 
   return localizeMarkup(html, language, onLanguageHost)
     .replace(/<link rel="canonical" href="[^"]*">/, () => `<link rel="canonical" href="${canonical}">\n  ${alternates}`)
-    .replace(/(<meta property="og:url" content=")[^"]*"/, (_, prefix) => `${prefix}${canonical}"`)
+    .replace('<!-- SOCIAL_PREVIEW -->', () => socialPreview(language, path, languageOrigins[language])
+      .map(([attribute, key, value]) => `<meta ${attribute}="${key}" content="${escapeText(value)}">`).join('\n  '))
     .replace('<!-- LANGUAGE_SWITCH -->', () => link)
     .replace('<!-- POLLING_BANNER -->', () => renderPollingBanner(language, onLanguageHost));
 }

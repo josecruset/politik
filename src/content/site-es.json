@@ -1,11 +1,6 @@
 {
   "Umfragewerte Parteien und Regierung": "Encuestas de partidos y valoración del Gobierno",
   "Umfragen aus Deutschland, Spanien und den USA im Zeitverlauf: Parteien im 7-Tage-Durchschnitt, Zufriedenheitswerte und US-Prognosemärkte von Polymarket.": "Evolución de las encuestas en Alemania, España y Estados Unidos. Medias de siete días, valoración del Gobierno y mercados de predicción de Polymarket en EE. UU.",
-  "de_DE": "es_ES",
-  "POLITIK. · Wahlabend und Umfragetrends": "POLITIK. · Noche electoral y encuestas",
-  "Wahlabend in Spanien am 29. November 2026. Ergebnisse und Sitzverteilung sowie Umfragetrends aus Deutschland, Spanien und den USA.": "Noche electoral en España el 29 de noviembre de 2026. Resultados, reparto de escaños y evolución de las encuestas en Alemania, España y Estados Unidos.",
-  "Wahlabend in Spanien am 29. November 2026 mit spanischer Flagge und den Logos von PP, PSOE, Vox, Podemos und Junts.": "Noche electoral en España el 29 de noviembre de 2026, con la bandera española y los logotipos de PP, PSOE, Vox, Podemos y Junts.",
-  "Wahlabend in Spanien: spanische Flagge, 29N und fünf Parteilogos.": "Noche electoral en España con la bandera española, el 29N y cinco logotipos de partidos.",
   "Politik Startseite": "Inicio de Politik",
   "Umfragetrends": "Encuestas",
   "Dark Mode": "Modo oscuro",
@@ -94,8 +89,6 @@
   "Automatische Datenaktualisierung alle 15 Minuten": "Actualización automática de los datos cada 15 minutos",
   "Spaniens Parlamentswahl am 29. November 2026. Ergebnisse und Wahlbeteiligung, aktuelle Nachrichten und offizielle Meldungen.": "Elecciones generales en España el 29 de noviembre de 2026. Resultados, participación, noticias y comunicados oficiales.",
   "Spanien · Wahlabend 29N · Politik": "España · Noche electoral 29N · Politik",
-  "Spanien 29N · Wahlabend · POLITIK.": "España 29N · Noche electoral · POLITIK.",
-  "Spaniens Parlamentswahl am 29. November 2026: Ergebnisse, Sitzverteilung, Wahlbeteiligung und aktuelle Meldungen.": "Elecciones generales en España el 29 de noviembre de 2026. Resultados, reparto de escaños, participación y últimas noticias.",
   "Wahlbeteiligung am Sonntag, vorläufige Ergebnisse ab 21:00 Uhr (Madrid).": "Participación durante el domingo y resultados provisionales a partir de las 21:00 (hora peninsular).",
   "Zu den Ergebnissen": "Ver los resultados",
   "Wahlabend": "Noche electoral",
@@ -269,7 +262,5 @@
   "Spanien · Parlamentswahl (Congreso)": "España · Elecciones generales (Congreso)",
   "Ergebnisse im Detail": "Ver los resultados en detalle",
   "Amtliche Quelle": "Fuente oficial",
-  "POLITIK. · Wahlergebnisse und Umfragetrends": "POLITIK. · Resultados electorales y encuestas",
-  "Spaniens Parlamentswahlergebnis und Umfragetrends aus Deutschland, Spanien und den USA.": "Resultado de las elecciones generales en España y evolución de las encuestas en Alemania, España y Estados Unidos.",
   "Abweichung = Ergebnis minus 7-Tage-Ø in Prozentpunkten; beide Werte auf zwei Dezimalstellen gerundet. Stimmenanteile beziehen sich auf gültige Stimmen einschließlich weißer Stimmzettel. Regionale PSOE-Listen einschließlich PSC werden zusammengefasst; UPN-PP wird nicht PP zugerechnet. Frente Amplio enthält seine regionalen Listen; Front Valencià die Liste COMPROMIS-EUPV-PODEM-ERPV. Gemeinsame Listen werden nicht auf Mitgliedsparteien aufgeteilt. Fehlende Werte bleiben „—“.": "La diferencia se calcula en puntos porcentuales restando la media de siete días al resultado. Ambos valores se redondean a dos decimales. Los porcentajes se calculan sobre los votos válidos, incluidos los votos en blanco. Se agrupan las listas regionales del PSOE, incluido el PSC. UPN-PP se contabiliza por separado. Frente Amplio incluye sus listas regionales y Front Valencià incluye la lista COMPROMIS-EUPV-PODEM-ERPV. Los votos de las candidaturas conjuntas se presentan agrupados. Los datos ausentes se indican con «—»."
 }

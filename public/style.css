@@ -82,6 +82,50 @@
   background: var(--surface);
   box-shadow: 0 4px 20px var(--shadow);
 }
+.home-election-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(225px, 24vw, 276px);
+  align-items: center;
+  gap: 20px;
+}
+.home-election-cta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  padding: 10px 12px;
+  border: 1px solid #a85845;
+  border-radius: 9px;
+  background: linear-gradient(110deg, #6e272b, #44242a);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.home-election-cta:hover {
+  border-color: #dfab76;
+  background: linear-gradient(110deg, #823338, #542d34);
+}
+.home-election-29n {
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: -.06em;
+  line-height: 1;
+}
+.home-election-29n span { color: #ffda84; }
+.home-election-arrow {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #ffda84;
+  color: #38252a;
+  font-size: 17px;
+  line-height: 1;
+}
 .home-election-card .eyebrow { margin-bottom: 8px; }
 .home-election-card h2 { font-size: clamp(20px, 2.5vw, 29px); }
 .home-election-status { margin: 10px 0 4px; font-weight: 700; }
@@ -95,6 +139,8 @@
 .home-election-links a:hover { color: var(--link-hover); }
 @media (max-width: 600px) {
   .home-election-card { margin-top: 18px; padding: 18px 16px; }
+  .home-election-header { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .home-election-cta { width: min(100%, 276px); }
 }
 
 .language-switch{width:auto;text-decoration:none}
