@@ -2,7 +2,7 @@
 
 Wie verändert sich die politische Stimmung in Deutschland, Spanien und den USA? **Politik** zeigt die Umfragewerte der Parteien im Zeitverlauf. Für Deutschland stehen die Bundestagswahl und alle 16 Bundesländer zur Verfügung, für Spanien die nationale Parlamentswahl (Congreso), die Regionalwahl in Katalonien und die kommunale Wahlabsicht in Barcelona. Die USA-Ansicht zeigt nationale Kongressumfragen sowie die Polymarket-Märkte zur Kontrolle von Repräsentantenhaus und Senat 2026. In der deutschen Bundesansicht kannst Du außerdem verfolgen, wie zufrieden die Befragten mit der Bundesregierung und dem Bundeskanzler sind.
 
-**[Demo öffnen: politik.cruset.com](https://politik.cruset.com)** · **[Versión en español](https://politik.cruset.com/?lang=es)**
+**[Demo öffnen: politik.cruset.com](https://politik.cruset.com)** · **[Versión en español](https://politica.cruset.com/)**
 
 ## Spaniens Wahlabend am 29. November 2026
 

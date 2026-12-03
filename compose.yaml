@@ -27,6 +27,11 @@ services:
       traefik.http.routers.politik.entrypoints: websecure
       traefik.http.routers.politik.tls.certresolver: myresolver
       traefik.http.routers.politik.middlewares: security-headers@file
+      traefik.http.routers.politica.rule: Host(`politica.cruset.com`)
+      traefik.http.routers.politica.entrypoints: websecure
+      traefik.http.routers.politica.tls.certresolver: myresolver
+      traefik.http.routers.politica.middlewares: security-headers@file
+      traefik.http.routers.politica.service: politik
       traefik.http.services.politik.loadbalancer.server.port: "3000"
 volumes:
   politik-data:

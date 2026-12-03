@@ -4,7 +4,7 @@ const banners = {
     title: 'Deutschland im Umfragevergleich',
     description: 'Parteien und politische Stimmung im Zeitverlauf.',
     cta: 'Umfragen ansehen',
-    href: '/?country=de&amp;region=bundestag#umfragen',
+    query: 'country=de&amp;region=bundestag',
     flag: 'flag-de.svg',
     logoLabel: 'Logos deutscher Parteien',
     parties: [
@@ -16,7 +16,7 @@ const banners = {
     title: 'España en las encuestas',
     description: 'La intención de voto y su evolución en el tiempo.',
     cta: 'Ver encuestas',
-    href: '/?lang=es&amp;country=es&amp;region=congreso#umfragen',
+    query: 'country=es&amp;region=congreso',
     flag: 'flag-es.png',
     logoLabel: 'Logotipos de partidos españoles',
     parties: [
@@ -36,8 +36,10 @@ export const pollingBannerFiles = Object.fromEntries(
   ]),
 );
 
-export function renderPollingBanner(language) {
-  const { title, description, cta, href, flag, logoLabel, parties } = banners[language === 'es' ? 'es' : 'de'];
+export function renderPollingBanner(language, onLanguageHost) {
+  const { title, description, cta, query, flag, logoLabel, parties } = banners[language === 'es' ? 'es' : 'de'];
+  const localeQuery = language === 'es' && !onLanguageHost ? 'lang=es&amp;' : '';
+  const href = `/?${localeQuery}${query}#umfragen`;
   const logos = parties.map(([id, name]) =>
     `<li><img src="${assetPath}${id}.svg" alt="${name}" width="88" height="36"></li>`).join('\n        ');
 

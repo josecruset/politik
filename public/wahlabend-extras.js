@@ -1,4 +1,4 @@
-import { language, locale, t } from './language.js';
+import { language, locale, localizedPath, t } from './language.js';
 const $ = id => document.getElementById(id);
 const madrid = 'Europe/Madrid';
 const clock = new Intl.DateTimeFormat(locale, { timeZone: madrid, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -99,8 +99,7 @@ function shareCard() {
   const result = data?.result;
   const last = data?.turnout?.rows.findLast(item => item.current != null);
   const label = towns.get(selected) ?? t('Ganz Spanien');
-  const url = new URL('/wahlabend', location.origin);
-  if (language === 'es') url.searchParams.set('lang', language);
+  const url = new URL(localizedPath('/wahlabend'), location.origin);
   if (selected) url.searchParams.set('gemeinde', selected);
   url.hash = 'ergebnis-teilen';
   if (result) {

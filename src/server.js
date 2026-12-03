@@ -1,4 +1,4 @@
-import { localizeMarkup, localizePage } from './site-language.js';
+import { localizeMarkup, localizePage, siteLanguage } from './site-language.js';
 import { pollingBannerFiles } from './polling-banner.js';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
@@ -119,7 +119,7 @@ const files = { ...pollingBannerFiles, '/language.js': ['language.js', 'text/jav
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const path = url.pathname;
-  const language = url.searchParams.get('lang') === 'es' ? 'es' : 'de';
+  const { language, onLanguageHost, redirect } = siteLanguage(url, request.headers.host);
   response.setHeader('X-Content-Type-Options', 'nosniff');
   response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   const defaultPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'";
@@ -129,6 +129,10 @@ const server = createServer(async (request, response) => {
   try {
     if (path === '/api/wahlabend/x') return await electionXFeed(request, response);
     if (!['GET', 'HEAD'].includes(request.method)) { response.writeHead(405, { Allow: 'GET, HEAD' }); return response.end(); }
+    if (redirect && files[path]?.[1] === 'text/html') {
+      response.writeHead(301, { Location: redirect.href });
+      return response.end();
+    }
     if (path === '/healthz') {
       response.setHeader('Content-Type', 'application/json');
       response.setHeader('Cache-Control', 'no-store');
@@ -146,7 +150,7 @@ const server = createServer(async (request, response) => {
       if (Date.now() < HOME_ELECTION_SWITCH) { response.writeHead(204); return response.end(); }
       response.setHeader('Content-Type', 'text/html; charset=utf-8');
       response.setHeader('Content-Language', language);
-      return response.end(request.method === 'HEAD' ? undefined : localizeMarkup(homeElectionCard(electionResults.read().result, providerNationalResult, language), language));
+      return response.end(request.method === 'HEAD' ? undefined : localizeMarkup(homeElectionCard(electionResults.read().result, providerNationalResult, language), language, onLanguageHost));
     }
     if (path === '/api/wahlabend/overview') {
       response.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -228,8 +232,8 @@ const server = createServer(async (request, response) => {
     response.setHeader('Content-Type', type === 'image/png' ? type : `${type}; charset=utf-8`);
     response.setHeader('Cache-Control', path === '/' ? 'no-store' : 'no-cache');
     const content = path === '/'
-      ? localizePage(renderHomeElection(body.toString('utf8'), electionResults.read().result, providerNationalResult, Date.now(), language), language, url)
-      : type === 'text/html' ? localizePage(body.toString('utf8'), language, url) : body;
+      ? localizePage(renderHomeElection(body.toString('utf8'), electionResults.read().result, providerNationalResult, Date.now(), language), language, url, onLanguageHost)
+      : type === 'text/html' ? localizePage(body.toString('utf8'), language, url, onLanguageHost) : body;
     if (type === 'text/html') response.setHeader('Content-Language', language);
     response.end(request.method === 'HEAD' ? undefined : content);
   } catch (error) { console.error(error.message); response.writeHead(500); response.end('Interner Fehler'); }

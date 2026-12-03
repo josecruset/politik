@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { request } from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -68,6 +69,50 @@ test('social crawlers receive share metadata and a public full-size PNG without 
       assert.match(asset.headers.get('content-type'), image.endsWith('.png') ? /^image\/png/ : /^image\/svg\+xml/);
     }));
   }
+  const requestAs = (host, path, method = 'GET') => new Promise((resolve, reject) => {
+    const req = request(base + path, { method, headers: { Host: host } }, response => {
+      let body = '';
+      response.setEncoding('utf8');
+      response.on('data', chunk => { body += chunk; });
+      response.on('end', () => resolve({ status: response.statusCode, headers: response.headers, body }));
+      response.on('error', reject);
+    });
+    req.on('error', reject);
+    req.end();
+  });
+  const germanHost = 'politik.cruset.com';
+  const spanishHost = 'politica.cruset.com';
+  const views = [
+    { host: germanHost, language: 'de', other: spanishHost, target: 'Español', title: 'Deutschland im Umfragevergleich' },
+    { host: spanishHost, language: 'es', other: germanHost, target: 'Deutsch', title: 'España en las encuestas' },
+  ];
+  for (const { host, language, other, target, title } of views) {
+    const response = await requestAs(host, '/?country=es&region=congreso&months=3');
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['content-language'], language);
+    assert.equal(response.headers['x-robots-tag'], 'noindex, nofollow');
+    const html = response.body;
+    assert.ok(html.includes(`<html lang="${language}">`));
+    assert.ok(html.includes(`<link rel="canonical" href="https://${host}/">`));
+    assert.ok(html.includes(`<link rel="alternate" hreflang="${language}" href="https://${host}/">`));
+    assert.ok(html.includes(`href="https://${other}/?country=es&amp;region=congreso&amp;months=3"`));
+    assert.ok(html.includes(`>${target}</a>`));
+    assert.ok(html.includes(`id="polling-banner-title">${title}</h2>`));
+    assert.doesNotMatch(html, /href="\/[^"]*lang=/);
+    const election = await requestAs(host, '/wahlabend/');
+    assert.equal(election.headers['content-language'], language);
+    assert.ok(election.body.includes(`<link rel="canonical" href="https://${host}/wahlabend">`));
+  }
+  for (const method of ['GET', 'HEAD']) {
+    const response = await requestAs(germanHost, '/wahlabend?lang=es&gemeinde=08019', method);
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.location, `https://${spanishHost}/wahlabend?gemeinde=08019`);
+  }
+  const redirect = await requestAs(spanishHost, '/?lang=de&country=us&region=generic-ballot');
+  assert.equal(redirect.status, 301);
+  assert.equal(redirect.headers.location, `https://${germanHost}/?country=us&region=generic-ballot`);
+  const context = await requestAs(spanishHost, '/api/context?country=es&region=congreso&lang=es');
+  assert.equal(context.status, 200);
   const head = await fetch(base + '/wahlabend-social-20261129.png', { method: 'HEAD', headers });
   assert.equal(head.status, 200);
   assert.equal(head.headers.get('content-type'), 'image/png');

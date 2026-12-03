@@ -8,22 +8,55 @@ const localizeText = text => {
   return match ? text.replace(text.trim(), () => escapeText(match)) : text;
 };
 
-export function localizePage(html, language, url) {
-  const alternate = new URL(url);
-  if (language === 'es') alternate.searchParams.delete('lang');
-  else alternate.searchParams.set('lang', 'es');
-  const label = language === 'es' ? 'Deutsch' : 'Español';
-  const link = `<a id="language-switch" class="theme-toggle language-switch" href="${escapeText(alternate.pathname + alternate.search)}" lang="${language === 'es' ? 'de' : 'es'}" hreflang="${language === 'es' ? 'de' : 'es'}">${label}</a>`;
-  const localized = localizeMarkup(html, language);
-  const meta = language === 'es'
-    ? localized.replace(/((?:rel="canonical" href|property="og:url" content)="https:\/\/politik\.cruset\.com[^"]*)"/g, '$1?lang=es"')
-    : localized;
-  return meta
-    .replace('<!-- LANGUAGE_SWITCH -->', () => link)
-    .replace('<!-- POLLING_BANNER -->', () => renderPollingBanner(language));
+const languageOrigins = {
+  de: 'https://politik.cruset.com',
+  es: 'https://politica.cruset.com',
+};
+const languageHosts = new Map(Object.entries(languageOrigins).map(([language, origin]) => [new URL(origin).hostname, language]));
+
+function pageOnLanguageHost(url, language) {
+  const page = new URL(languageOrigins[language]);
+  page.pathname = url.pathname;
+  page.search = url.search;
+  page.hash = url.hash;
+  page.searchParams.delete('lang');
+  return page;
 }
 
-export function localizeMarkup(html, language) {
+export function siteLanguage(url, host) {
+  const hostname = host?.toLowerCase().replace(/:\d+$/, '');
+  const hostLanguage = languageHosts.get(hostname);
+  const requested = url.searchParams.get('lang');
+  const language = requested === 'de' || requested === 'es' ? requested : hostLanguage ?? 'de';
+  const onLanguageHost = Boolean(hostLanguage);
+  const redirect = onLanguageHost && url.searchParams.has('lang') ? pageOnLanguageHost(url, language) : null;
+  return { language, onLanguageHost, redirect };
+}
+
+export function localizePage(html, language, url, onLanguageHost = false) {
+  const otherLanguage = language === 'es' ? 'de' : 'es';
+  const alternate = onLanguageHost ? pageOnLanguageHost(url, otherLanguage) : new URL(url);
+  if (!onLanguageHost) {
+    if (otherLanguage === 'es') alternate.searchParams.set('lang', 'es');
+    else alternate.searchParams.delete('lang');
+  }
+  const linkPath = onLanguageHost ? alternate.href : alternate.pathname + alternate.search + alternate.hash;
+  const label = otherLanguage === 'es' ? 'Español' : 'Deutsch';
+  const link = `<a id="language-switch" class="theme-toggle language-switch" href="${escapeText(linkPath)}" lang="${otherLanguage}" hreflang="${otherLanguage}">${label}</a>`;
+
+  const path = url.pathname === '/wahlabend/' ? '/wahlabend' : url.pathname;
+  const canonical = escapeText(languageOrigins[language] + path);
+  const alternates = Object.entries(languageOrigins).map(([code, origin]) =>
+    `<link rel="alternate" hreflang="${code}" href="${escapeText(origin + path)}">`).join('\n  ');
+
+  return localizeMarkup(html, language, onLanguageHost)
+    .replace(/<link rel="canonical" href="[^"]*">/, () => `<link rel="canonical" href="${canonical}">\n  ${alternates}`)
+    .replace(/(<meta property="og:url" content=")[^"]*"/, (_, prefix) => `${prefix}${canonical}"`)
+    .replace('<!-- LANGUAGE_SWITCH -->', () => link)
+    .replace('<!-- POLLING_BANNER -->', () => renderPollingBanner(language, onLanguageHost));
+}
+
+export function localizeMarkup(html, language, onLanguageHost = false) {
   if (language !== 'es') return html;
   // Only translate static text and presentation attributes in the trusted page templates.
   return html.replace(/<!--[\s\S]*?-->|<(?:"[^"]*"|'[^']*'|[^'">])*>|[^<]+/g, token => {
@@ -33,7 +66,7 @@ export function localizeMarkup(html, language) {
       .replace(/^(<html lang=")de"/, '$1es"')
       .replace(/ (aria-label|alt|title|content)="([^"]*)"/g, (_, key, value) => ` ${key}="${localizeText(value)}"`)
       .replace(/ ((?:href|src)=")([^"]+)"/g, (original, attribute, value) => {
-        if (value === '/' || /^\/wahlabend(?:#|$)/.test(value)) {
+        if (!onLanguageHost && (value === '/' || /^\/wahlabend(?:#|$)/.test(value))) {
           const [path, fragment] = value.split('#');
           return ` ${attribute}${path}?lang=es${fragment ? '#' + fragment : ''}"`;
         }
