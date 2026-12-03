@@ -10,7 +10,9 @@
     const button = document.getElementById('theme-toggle');
     if (button) {
       button.setAttribute('aria-pressed', String(theme === 'dark'));
-      button.title = theme === 'dark' ? 'Hellen Modus aktivieren' : 'Dunklen Modus aktivieren';
+      button.title = document.documentElement.lang === 'es'
+        ? theme === 'dark' ? 'Activar el modo claro' : 'Activar el modo oscuro'
+        : theme === 'dark' ? 'Hellen Modus aktivieren' : 'Dunklen Modus aktivieren';
     }
   }
   // Apply before the stylesheet loads to avoid a flash in the wrong theme.

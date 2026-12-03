@@ -1,25 +1,26 @@
+import { t } from './language.js';
 const sources = {
   rtve: {
     title: 'RTVE · La gran decisión',
-    description: 'Wahlsendung ab 19:30 Uhr (Madrid) auf Spanisch: Einordnung, Interviews und Reaktionen aus den Parteizentralen.',
-    notice: 'Erst beim Starten wird eine Verbindung zu YouTube hergestellt. Bei gesperrter Wiedergabe kannst Du den Stream direkt beim Anbieter öffnen.',
+    description: t('Wahlsendung ab 19:30 Uhr (Madrid) auf Spanisch: Einordnung, Interviews und Reaktionen aus den Parteizentralen.'),
+    notice: t('Erst beim Starten wird eine Verbindung zu YouTube hergestellt. Bei gesperrter Wiedergabe kannst Du den Stream direkt beim Anbieter öffnen.'),
     url: 'https://www.youtube.com/watch?v=PfENmffC_0Y',
-    link: 'RTVE bei YouTube öffnen',
+    link: t('RTVE bei YouTube öffnen'),
     embed: 'https://www.youtube-nocookie.com/embed/PfENmffC_0Y?autoplay=1&playsinline=1',
   },
   tv3: {
-    title: 'TV3 · Die katalanische Perspektive',
-    description: 'Wahlberichterstattung auf Katalanisch mit Ergebnissen, Reaktionen und Einordnung aus Katalonien.',
-    notice: 'Der Livestream öffnet direkt bei 3Cat in einem neuen Tab.',
+    title: t('TV3 · Die katalanische Perspektive'),
+    description: t('Wahlberichterstattung auf Katalanisch mit Ergebnissen, Reaktionen und Einordnung aus Katalonien.'),
+    notice: t('Der Livestream öffnet direkt bei 3Cat in einem neuen Tab.'),
     url: 'https://www.3cat.cat/3cat/directes/tv3/',
-    link: 'TV3 bei 3Cat öffnen',
+    link: t('TV3 bei 3Cat öffnen'),
   },
   official: {
-    title: 'Amtliche Pressebriefings',
-    description: 'Informationen zur Wahlbeteiligung und zu vorläufigen Ergebnissen direkt von der Wahlorganisation. Briefings um 10:30, 14:30, 18:30 und etwa 22:30 Uhr (Madrid), auf Spanisch.',
-    notice: 'Die Übertragung öffnet im amtlichen Wahlportal in einem neuen Tab. Zwischen den Terminen läuft dort möglicherweise kein Stream.',
+    title: t('Amtliche Pressebriefings'),
+    description: t('Informationen zur Wahlbeteiligung und zu vorläufigen Ergebnissen direkt von der Wahlorganisation. Briefings um 10:30, 14:30, 18:30 und etwa 22:30 Uhr (Madrid), auf Spanisch.'),
+    notice: t('Die Übertragung öffnet im amtlichen Wahlportal in einem neuen Tab. Zwischen den Terminen läuft dort möglicherweise kein Stream.'),
     url: 'https://resultados.29neleccionesgenerales.es/prensa',
-    link: 'Amtliche Pressebriefings öffnen',
+    link: t('Amtliche Pressebriefings öffnen'),
   },
 };
 
@@ -67,7 +68,7 @@ start.addEventListener('click', () => {
   player.hidden = false;
   start.hidden = true;
   stop.hidden = false;
-  status.textContent = 'RTVE-Player geladen. Falls die Wiedergabe nicht startet, öffne den Stream direkt bei YouTube.';
+  status.textContent = t('RTVE-Player geladen. Falls die Wiedergabe nicht startet, öffne den Stream direkt bei YouTube.');
   stop.focus();
 });
 stop.addEventListener('click', () => {

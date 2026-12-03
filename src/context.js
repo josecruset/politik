@@ -6,6 +6,7 @@ import { validateEventData } from '../public/event-data.js';
 const read = async name => JSON.parse(await readFile(new URL(`./content/${name}.json`, import.meta.url), 'utf8'));
 export const topics = await read('topics');
 export const events = await read('events');
+const spanishEvents = await read('events-es');
 export function validateTopics(data) {
   if (data.version !== 1 || !Array.isArray(data.series) || !data.checkedAt) throw new Error('Ungültige Themenversion');
   for (const series of data.series) {
@@ -22,6 +23,8 @@ export function validateTopics(data) {
 }
 export const validateEvents = data => validateEventData(data, COUNTRIES);
 validateTopics(topics); validateEvents(events);
-export function contextFor(country, region) {
-  return { rule: seatRule(country, region), actualSeats: actualSeatsFor(country, region), events: events.filter(e => e.country === country || e.country === 'all'), topics: { ...topics, series: topics.series.filter(s => s.country === country && (s.region === region || country === 'de' && s.region === 'bundestag')), scopeNote: country === 'de' && region !== 'bundestag' ? 'Bundesweite Themenumfrage als Kontext. Für dieses Bundesland ist keine eigene Themenreihe angebunden.' : '' } };
+export function contextFor(country, region, language = 'de') {
+  const matchingEvents = events.filter(e => e.country === country || e.country === 'all');
+  const localizedEvents = language === 'es' ? matchingEvents.map(event => ({ ...event, ...spanishEvents[event.id] })) : matchingEvents;
+  return { rule: seatRule(country, region), actualSeats: actualSeatsFor(country, region), events: localizedEvents, topics: { ...topics, series: topics.series.filter(s => s.country === country && (s.region === region || country === 'de' && s.region === 'bundestag')), scopeNote: country === 'de' && region !== 'bundestag' ? 'Bundesweite Themenumfrage als Kontext. Für dieses Bundesland ist keine eigene Themenreihe angebunden.' : '' } };
 }

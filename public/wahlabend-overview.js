@@ -1,12 +1,13 @@
+import { language, locale, msg, t } from './language.js';
 import { renderElectionExtras } from './wahlabend-extras.js';
 
 const $ = id => document.getElementById(id);
 const madrid = 'Europe/Madrid';
-const dateLabel = new Intl.DateTimeFormat('de-DE', { timeZone: madrid, day: '2-digit', month: '2-digit' });
-const timeLabel = new Intl.DateTimeFormat('de-DE', { timeZone: madrid, hour: '2-digit', minute: '2-digit' });
-const secondsLabel = new Intl.DateTimeFormat('de-DE', { timeZone: madrid, hour: '2-digit', minute: '2-digit', second: '2-digit' });
-const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
-const signed = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
+const dateLabel = new Intl.DateTimeFormat(locale, { timeZone: madrid, day: '2-digit', month: '2-digit' });
+const timeLabel = new Intl.DateTimeFormat(locale, { timeZone: madrid, hour: '2-digit', minute: '2-digit' });
+const secondsLabel = new Intl.DateTimeFormat(locale, { timeZone: madrid, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+const signed = new Intl.NumberFormat(locale, { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
 const percent = value => value === null ? '—' : `${number.format(value)} %`;
 const voteTime = value => new Date(value);
 const visitKey = 'politik-29n-last-visit';
@@ -24,17 +25,17 @@ function updateVisit(field, timestamp) {
   try { localStorage.setItem(visitKey, JSON.stringify(visit)); } catch { /* Comparing visits is optional. */ }
   if (!previousVisit.news && !previousVisit.result) return;
   const changes = [];
-  if (visit.news && visit.news > (previousVisit.news || '')) changes.push('eine neue amtliche Meldung');
-  if (visit.result && visit.result > (previousVisit.result || '')) changes.push('ein neuer Ergebnisstand');
+  if (visit.news && visit.news > (previousVisit.news || '')) changes.push(t('eine neue amtliche Meldung'));
+  if (visit.result && visit.result > (previousVisit.result || '')) changes.push(t('ein neuer Ergebnisstand'));
   const note = $('ticker-changes');
   note.hidden = !changes.length;
-  if (changes.length) note.textContent = `Seit Deinem letzten Besuch: ${changes.join(' und ')}.`;
+  if (changes.length) note.textContent = msg`Seit Deinem letzten Besuch: ${changes.join(t(' und '))}.`;
 }
 
 export function showTickerNews(item) {
   if (!item) return;
   const stamp = voteTime(item.time);
-  $('ticker-news').textContent = `${dateLabel.format(stamp)}, ${timeLabel.format(stamp)} Uhr · ${item.summary}`;
+  $('ticker-news').textContent = msg`${dateLabel.format(stamp)}, ${timeLabel.format(stamp)} Uhr · ${language === 'es' ? item.title : item.summary}`;
   const link = $('ticker-original');
   link.href = item.url;
   link.lang = 'es';
@@ -45,21 +46,21 @@ export function showTickerNews(item) {
 
 export function showTickerSchedule(next) {
   const description = next?.time.nextElementSibling?.textContent;
-  $('ticker-next').textContent = next ? `${next.time.textContent} Uhr · ${description}` : 'Alle geplanten Termine des Wahltags sind vorbei.';
+  $('ticker-next').textContent = next ? msg`${next.time.textContent} Uhr · ${description}` : t('Alle geplanten Termine des Wahltags sind vorbei.');
 }
 
 function showTickerResult(result) {
   if (!result) return;
-  const exact = result.counted === null ? 'Ergebnisstand' : `${percent(result.counted)} ausgezählt`;
-  const status = result.status === 'final' ? 'Endergebnis' : 'vorläufig';
-  $('ticker-count').textContent = `${exact} · ${status} · ${timeLabel.format(voteTime(result.time))} Uhr`;
+  const exact = result.counted === null ? t('Ergebnisstand') : msg`${percent(result.counted)} ausgezählt`;
+  const status = result.status === 'final' ? t('Endergebnis') : t('vorläufig');
+  $('ticker-count').textContent = msg`${exact} · ${status} · ${timeLabel.format(voteTime(result.time))} Uhr`;
   $('ticker-result-source').href = result.sourceUrl;
   $('ticker-result-attribution').hidden = false;
   for (const link of document.querySelectorAll('.official-result-link')) {
     link.href = result.sourceUrl;
-    link.textContent = result.sourceKind === 'intermediary' ? 'Elecciones 29N (Datenanbieter)' : 'Spanisches Innenministerium';
+    link.textContent = result.sourceKind === 'intermediary' ? t('Elecciones 29N (Datenanbieter)') : t('Spanisches Innenministerium');
   }
-  $('ticker-result-source').textContent = result.sourceKind === 'intermediary' ? 'Ergebnisquelle: Elecciones 29N' : 'Amtliches Ergebnisportal';
+  $('ticker-result-source').textContent = result.sourceKind === 'intermediary' ? t('Ergebnisquelle: Elecciones 29N') : t('Amtliches Ergebnisportal');
   updateVisit('result', result.time);
 }
 
@@ -78,11 +79,11 @@ function tableRow(label, columns) {
 }
 
 function showPollComparison(polls, result) {
-  const status = result ? result.status === 'final' ? 'Amtliches Endergebnis.' : 'Vorläufige Stimmenanteile. Die Abweichung kann sich während der Auszählung ändern.' : 'Das Ergebnis wird ergänzt, sobald geprüfte Wahldaten vorliegen.';
-  $('poll-comparison-status').textContent = `${polls.pollster}, Feldende ${dateLabel.format(voteTime(polls.date))} · 7-Tage-Durchschnitt bis ${dateLabel.format(voteTime(polls.averageDate))} ${status}`;
-  if (result) $('poll-comparison-status').textContent += ` Stand ${dateLabel.format(voteTime(result.time))}, ${timeLabel.format(voteTime(result.time))} Uhr · ${percent(result.counted)} ausgezählt. ${result.sourceNote || ''}`;
+  const status = result ? result.status === 'final' ? t('Amtliches Endergebnis.') : t('Vorläufige Stimmenanteile. Die Abweichung kann sich während der Auszählung ändern.') : t('Das Ergebnis wird ergänzt, sobald geprüfte Wahldaten vorliegen.');
+  $('poll-comparison-status').textContent = msg`${polls.pollster}, Feldende ${dateLabel.format(voteTime(polls.date))} · 7-Tage-Durchschnitt bis ${dateLabel.format(voteTime(polls.averageDate))} ${status}`;
+  if (result) $('poll-comparison-status').textContent += msg` Stand ${dateLabel.format(voteTime(result.time))}, ${timeLabel.format(voteTime(result.time))} Uhr · ${percent(result.counted)} ausgezählt. ${t(result.sourceNote || '')}`;
   const rows = polls.rows.map(row => tableRow(row.party, [
-    percent(row.poll), percent(row.average), percent(row.result), row.difference === null ? '—' : `${signed.format(row.difference)} Pp.`,
+    percent(row.poll), percent(row.average), percent(row.result), row.difference === null ? '—' : msg`${signed.format(row.difference)} Pp.`,
   ]));
   $('poll-comparison-rows').replaceChildren(...rows);
   $('poll-comparison-table').hidden = !rows.length;
@@ -113,7 +114,7 @@ function drawHistory(points) {
   const path = points.slice(1).reduce((commands, point) => `${commands} H${x(point.time).toFixed(2)} V${y(point.total).toFixed(2)}`, `M${x(points[0].time)} ${y(points[0].total).toFixed(2)}`);
   chart.replaceChildren(...grid,
     svgElement('line', { x1: 42, x2: 592, y1: y(majority), y2: y(majority), class: 'history-majority-line' }),
-    svgElement('text', { x: 588, y: y(majority) - 7, 'text-anchor': 'end' }, `${majority} · Mehrheit`),
+    svgElement('text', { x: 588, y: y(majority) - 7, 'text-anchor': 'end' }, msg`${majority} · Mehrheit`),
     svgElement('path', { d: path, class: 'history-series' }),
     svgElement('circle', { cx: x(points.at(-1).time), cy: y(points.at(-1).total), r: 4, class: 'history-marker' }),
     svgElement('text', { x: 42, y: 228 }, timeLabel.format(new Date(first))),
@@ -129,9 +130,9 @@ function renderHistorySeries() {
   const status = $('history-majority');
   const show = Boolean(last && selectedParties.size);
   if (show) {
-    const detail = last.total >= majority ? 'absolute Mehrheit erreicht' : `noch ${majority - last.total} bis zur absoluten Mehrheit`;
-    status.textContent = `${last.total} Sitze · ${detail} · Stand ${timeLabel.format(voteTime(last.time))} Uhr`;
-  } else status.textContent = 'Wähle eine oder mehrere Parteien aus.';
+    const detail = last.total >= majority ? t('absolute Mehrheit erreicht') : msg`noch ${majority - last.total} bis zur absoluten Mehrheit`;
+    status.textContent = msg`${last.total} Sitze · ${detail} · Stand ${timeLabel.format(voteTime(last.time))} Uhr`;
+  } else status.textContent = t('Wähle eine oder mehrere Parteien aus.');
   $('history-figure').hidden = !show || points.length < 2;
   $('history-table-wrap').hidden = !show || points.length < 2;
   if (!show || points.length < 2) return;
@@ -139,11 +140,11 @@ function renderHistorySeries() {
     const before = points[i].total;
     const difference = point.total - before;
     if (!difference) return [];
-    const crossing = before < majority && point.total >= majority ? ' · Mehrheit erreicht' : before >= majority && point.total < majority ? ' · Mehrheit verloren' : '';
+    const crossing = before < majority && point.total >= majority ? t(' · Mehrheit erreicht') : before >= majority && point.total < majority ? t(' · Mehrheit verloren') : '';
     const stamp = voteTime(point.time);
     return [tableRow(`${dateLabel.format(stamp)}, ${secondsLabel.format(stamp)}`, [String(point.total), signed.format(difference) + crossing])];
   });
-  $('history-rows').replaceChildren(...(changes.length ? changes.slice(-8).reverse() : [tableRow('Seit dem ersten Stand', [String(last.total), 'Unverändert'])]));
+  $('history-rows').replaceChildren(...(changes.length ? changes.slice(-8).reverse() : [tableRow(t('Seit dem ersten Stand'), [String(last.total), t('Unverändert')])]));
   drawHistory(points);
 }
 
@@ -151,7 +152,7 @@ function showHistory(points) {
   history = points;
   const last = points.at(-1);
   $('count-history-data').hidden = !last;
-  $('count-history-status').textContent = points.length > 1 ? `${points.length} gespeicherte Sitzstände im Congreso.` : last ? 'Der erste Sitzstand liegt vor. Die Grafik erscheint mit dem nächsten Stand.' : 'Der Verlauf beginnt mit den ersten veröffentlichten Sitzzahlen.';
+  $('count-history-status').textContent = points.length > 1 ? msg`${points.length} gespeicherte Sitzstände im Congreso.` : last ? t('Der erste Sitzstand liegt vor. Die Grafik erscheint mit dem nächsten Stand.') : t('Der Verlauf beginnt mit den ersten veröffentlichten Sitzzahlen.');
   if (!last) return;
   if (!selectionMade) {
     selectedParties.add(last.seats[0].id);

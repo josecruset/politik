@@ -1,13 +1,14 @@
+import { language, locale, msg, t } from './language.js';
 import { showTickerNews, showTickerSchedule, updateOverview } from './wahlabend-overview.js';
 import { refreshSelectedMunicipality } from './wahlabend-extras.js';
 import { setupProvinceMap } from './wahlabend-provinzen.js';
 
 const resultViews = {
-  congreso: ['espana/?lang=de', 'Congreso · Ergebnisse in ganz Spanien', 900],
-  senado: ['senado/?lang=de', 'Senado · Direkt gewählte Sitze', 760],
-  beteiligung: ['participacion/?lang=de', 'Wahlbeteiligung · Spanien', 460],
-  karte: ['mapa/?lang=de', 'Wahlergebnisse nach Provinzen', 780],
-  mehrheiten: ['simulador/', 'Mehrheitssimulator · Congreso', 1900],
+  congreso: ['espana/?lang=de', t('Congreso · Ergebnisse in ganz Spanien'), 900],
+  senado: ['senado/?lang=de', t('Senado · Direkt gewählte Sitze'), 760],
+  beteiligung: ['participacion/?lang=de', t('Wahlbeteiligung · Spanien'), 460],
+  karte: ['mapa/?lang=de', t('Wahlergebnisse nach Provinzen'), 780],
+  mehrheiten: ['simulador/', t('Mehrheitssimulator · Congreso'), 1900],
 };
 const resultsBase = 'https://generales29n.com/embed/v1/';
 const firstPollsOpen = Date.parse('2026-11-29T09:00:00+01:00');
@@ -34,7 +35,9 @@ function showResults(name) {
   const [path, title, height] = resultViews[name];
   resultsFrame.title = title;
   resultsFrame.height = height;
-  resultsFrame.src = resultsBase + path;
+  const url = new URL(path, resultsBase);
+  if (language === 'es') url.searchParams.set('lang', language);
+  resultsFrame.src = url.href;
   $('results-direct').href = resultsFrame.src;
   for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.result === name));
   seatComparison.hidden = name !== 'congreso';
@@ -51,12 +54,12 @@ function openSeatComparison() {
 function updateElectionPhase() {
   const now = Date.now();
   const phase = $('election-phase');
-  if (now < firstPollsOpen) phase.textContent = 'Wahlbeteiligung am Sonntag, vorläufige Ergebnisse ab 21:00 Uhr (Madrid).';
+  if (now < firstPollsOpen) phase.textContent = t('Wahlbeteiligung am Sonntag, vorläufige Ergebnisse ab 21:00 Uhr (Madrid).');
   else if (now < resultsBegin) {
-    phase.textContent = 'Wahlbeteiligung im Tagesverlauf. Das Innenministerium veröffentlicht Ergebnisse ab 21:00 Uhr (Madrid).';
+    phase.textContent = t('Wahlbeteiligung im Tagesverlauf. Das Innenministerium veröffentlicht Ergebnisse ab 21:00 Uhr (Madrid).');
     if (!manualView) showResults('beteiligung');
   } else {
-    phase.textContent = 'Das Innenministerium veröffentlicht Ergebnisse seit dem 29. November um 21:00 Uhr (Madrid). Den Datenstand findest Du in der jeweiligen Ansicht.';
+    phase.textContent = t('Das Innenministerium veröffentlicht Ergebnisse seit dem 29. November um 21:00 Uhr (Madrid). Den Datenstand findest Du in der jeweiligen Ansicht.');
     if (!manualView) showResults('congreso');
   }
 }
@@ -69,11 +72,11 @@ function updateSchedule() {
     else event.time.parentElement.removeAttribute('aria-current');
   }
   const status = $('next-election-event');
-  status.textContent = next ? `Nächster geplanter Termin am 29. November um ${next.time.textContent.replace('ca. ', 'etwa ')} Uhr.` : 'Zeitplan vom 29. November (Madrider Zeit).';
+  status.textContent = next ? msg`Nächster geplanter Termin am 29. November um ${next.time.textContent.replace('ca. ', 'etwa ')} Uhr.` : t('Zeitplan vom 29. November (Madrider Zeit).');
   showTickerSchedule(next);
 }
 
-const municipalityUrl = code => `${resultsBase}municipio/?ine=${code}&lang=de`;
+const municipalityUrl = code => `${resultsBase}municipio/?ine=${code}&lang=${language}`;
 
 function showMunicipality(code) {
   currentMunicipality = code;
@@ -82,7 +85,7 @@ function showMunicipality(code) {
   $('municipality-result').hidden = !option || municipalityComparison.open;
   if (option) {
     const url = municipalityUrl(code);
-    frame.title = `${option.textContent} · Ergebnis der Parlamentswahl`;
+    frame.title = msg`${option.textContent} · Ergebnis der Parlamentswahl`;
     if (frame.src !== url) frame.src = url;
     $('municipality-direct').href = url;
   } else {
@@ -111,7 +114,7 @@ function renderMunicipalityComparison() {
     side.select.value = code || '';
     if (available && municipalityComparison.open) {
       const url = municipalityUrl(code);
-      side.frame.title = `${municipalities.get(code).textContent} · Wahlbeteiligung und Wahlergebnis`;
+      side.frame.title = msg`${municipalities.get(code).textContent} · Wahlbeteiligung und Wahlergebnis`;
       if (side.frame.src !== url) side.frame.src = url;
       side.link.href = url;
     } else if (side.frame.hasAttribute('src')) side.frame.removeAttribute('src');
@@ -145,7 +148,7 @@ function saveMunicipalityFavorites() {
   } catch {
     const status = $('municipality-status');
     status.hidden = false;
-    status.textContent = 'Die Favoriten konnten nur für diese Sitzung gemerkt werden.';
+    status.textContent = t('Die Favoriten konnten nur für diese Sitzung gemerkt werden.');
   }
 }
 
@@ -192,7 +195,7 @@ function showNews(id, items) {
     const details = document.createElement('div');
     const time = document.createElement('time');
     time.dateTime = item.time;
-    time.textContent = new Date(item.time).toLocaleString('de-DE', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    time.textContent = new Date(item.time).toLocaleString(locale, { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     details.append(time, ` · ${item.source}`);
     const link = document.createElement('a');
     link.href = item.url;
@@ -212,7 +215,7 @@ async function updateNews() {
   newsRequest = true;
   try {
     const response = await fetch('/api/wahlabend/news', { cache: 'no-store', signal: AbortSignal.timeout(12_000) });
-    if (!response.ok) throw new Error('Nachrichtenfeed nicht erreichbar');
+    if (!response.ok) throw new Error(t('Nachrichtenfeed nicht erreichbar'));
     const data = await response.json();
     showTickerNews(data.latestOfficial);
     showNews('election-news', data.items);
@@ -222,19 +225,19 @@ async function updateNews() {
     $('official-news-attribution').hidden = !officialItems.length;
     const officialSource = data.sources.find(source => source.name === 'La Moncloa');
     const officialStatus = [];
-    if (!officialItems.length) officialStatus.push('Im amtlichen Feed liegen noch keine Meldungen vom Wahltag vor.');
-    if (officialSource?.stale) officialStatus.push('Abruf bei La Moncloa verzögert.');
+    if (!officialItems.length) officialStatus.push(t('Im amtlichen Feed liegen noch keine Meldungen vom Wahltag vor.'));
+    if (officialSource?.stale) officialStatus.push(t('Abruf bei La Moncloa verzögert.'));
     setNewsStatus('official-news-status', officialStatus.join(' '));
     const last = data.sources.map(source => source.fetchedAt).filter(Boolean).sort().at(-1);
     const details = [];
-    if (!data.items.length) details.push('Zurzeit keine Meldungen im Feed.');
-    if (last) details.push(`Letzter Abruf ${new Date(last).toLocaleTimeString('de-DE', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' })} Uhr.`);
+    if (!data.items.length) details.push(t('Zurzeit keine Meldungen im Feed.'));
+    if (last) details.push(msg`Letzter Abruf ${new Date(last).toLocaleTimeString(locale, { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' })} Uhr.`);
     const failed = data.sources.filter(source => source.stale);
-    if (failed.length) details.push(`Abruf verzögert bei ${failed.map(source => source.name).join(' und ')}.`);
+    if (failed.length) details.push(msg`Abruf verzögert bei ${failed.map(source => source.name).join(t(' und '))}.`);
     setNewsStatus('election-news-status', details.join(' '));
   } catch {
-    setNewsStatus('election-news-status', 'Nachrichtenfeed vorübergehend nicht erreichbar. Die Quellen sind unten verlinkt.');
-    setNewsStatus('official-news-status', 'Der amtliche Feed ist vorübergehend nicht erreichbar.');
+    setNewsStatus('election-news-status', t('Nachrichtenfeed vorübergehend nicht erreichbar. Die Quellen sind unten verlinkt.'));
+    setNewsStatus('official-news-status', t('Der amtliche Feed ist vorübergehend nicht erreichbar.'));
   } finally {
     newsRequest = false;
   }
@@ -245,19 +248,19 @@ async function updateXPosts() {
   xPostsRequest = true;
   try {
     const response = await fetch('/api/wahlabend/x', { cache: 'no-store', signal: AbortSignal.timeout(12_000) });
-    if (!response.ok) throw new Error('X-Feed nicht erreichbar');
+    if (!response.ok) throw new Error(t('X-Feed nicht erreichbar'));
     const { items, fetchedAt } = await response.json();
     if (!fetchedAt) {
-      setNewsStatus('x-posts-status', 'Noch keine X-Beiträge zur Wahl aus den letzten 24 Stunden verfügbar.');
+      setNewsStatus('x-posts-status', t('Noch keine X-Beiträge zur Wahl aus den letzten 24 Stunden verfügbar.'));
       return;
     }
     showNews('election-x-posts', items);
-    const last = new Date(fetchedAt).toLocaleString('de-DE', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    const status = items.length ? 'X-Beiträge zur Wahl aus den letzten 24 Stunden.' : 'Keine passenden X-Beiträge zur Wahl aus den letzten 24 Stunden gefunden.';
-    setNewsStatus('x-posts-status', `${status} Letzter erfolgreicher Suchlauf: ${last} Uhr.`);
+    const last = new Date(fetchedAt).toLocaleString(locale, { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const status = items.length ? t('X-Beiträge zur Wahl aus den letzten 24 Stunden.') : t('Keine passenden X-Beiträge zur Wahl aus den letzten 24 Stunden gefunden.');
+    setNewsStatus('x-posts-status', msg`${status} Letzter erfolgreicher Suchlauf: ${last} Uhr.`);
   } catch {
     if (!$('election-x-posts').childElementCount) {
-      setNewsStatus('x-posts-status', 'Beiträge sind vorübergehend nicht verfügbar.');
+      setNewsStatus('x-posts-status', t('Beiträge sind vorübergehend nicht verfügbar.'));
     }
   } finally {
     xPostsRequest = false;

@@ -96,3 +96,10 @@
 @media (max-width: 600px) {
   .home-election-card { margin-top: 18px; padding: 18px 16px; }
 }
+
+.language-switch{width:auto;text-decoration:none}
+@media (max-width: 380px) {
+  .page-header .country-control { gap: 4px; min-width: 0; }
+  .page-header #theme-toggle, .page-header .language-switch { flex-shrink: 0; }
+  #country { min-width: 0; max-width: 95px; }
+}

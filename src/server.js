@@ -1,3 +1,4 @@
+import { localizeMarkup, localizePage } from './site-language.js';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -113,10 +114,11 @@ async function refreshTurnout() {
     providerNationalResult = data.result;
   }
 }
-const files = { '/wahlabend-social-20261129.png': ['wahlabend-social-20261129.png', 'image/png'], '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend-provinzen.js': ['wahlabend-provinzen.js', 'text/javascript'], '/wahlabend-provinzen.json': ['wahlabend-provinzen.json', 'application/json'], '/wahlabend-overview.js': ['wahlabend-overview.js', 'text/javascript'], '/wahlabend-extras.js': ['wahlabend-extras.js', 'text/javascript'], '/wahlabend-streams.js': ['wahlabend-streams.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'] };
+const files = { '/language.js': ['language.js', 'text/javascript'], '/messages-es.js': ['messages-es.js', 'text/javascript'], '/wahlabend-social-20261129.png': ['wahlabend-social-20261129.png', 'image/png'], '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend-provinzen.js': ['wahlabend-provinzen.js', 'text/javascript'], '/wahlabend-provinzen.json': ['wahlabend-provinzen.json', 'application/json'], '/wahlabend-overview.js': ['wahlabend-overview.js', 'text/javascript'], '/wahlabend-extras.js': ['wahlabend-extras.js', 'text/javascript'], '/wahlabend-streams.js': ['wahlabend-streams.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'] };
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const path = url.pathname;
+  const language = url.searchParams.get('lang') === 'es' ? 'es' : 'de';
   response.setHeader('X-Content-Type-Options', 'nosniff');
   response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   const defaultPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'";
@@ -142,7 +144,8 @@ const server = createServer(async (request, response) => {
       response.setHeader('Cache-Control', 'no-store');
       if (Date.now() < HOME_ELECTION_SWITCH) { response.writeHead(204); return response.end(); }
       response.setHeader('Content-Type', 'text/html; charset=utf-8');
-      return response.end(request.method === 'HEAD' ? undefined : homeElectionCard(electionResults.read().result, providerNationalResult));
+      response.setHeader('Content-Language', language);
+      return response.end(request.method === 'HEAD' ? undefined : localizeMarkup(homeElectionCard(electionResults.read().result, providerNationalResult, language), language));
     }
     if (path === '/api/wahlabend/overview') {
       response.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -178,12 +181,12 @@ const server = createServer(async (request, response) => {
       response.setHeader('Content-Type', 'application/json; charset=utf-8');
       response.setHeader('Cache-Control', 'no-store');
       const area = findArea(url.searchParams.get('country') || 'de', url.searchParams.get('region'));
-      if (!area) { response.writeHead(400); return response.end(JSON.stringify({ error: 'Unbekanntes Land oder Wahlgebiet' })); }
+      if (!area) { response.writeHead(400); return response.end(JSON.stringify({ error: language === 'es' ? 'País o ámbito electoral desconocido' : 'Unbekanntes Land oder Wahlgebiet' })); }
       const { country } = area;
       const region = areas.find(r => r.country === country.id && r.id === area.region.id);
       const entry = caches.get(region.id);
       const months = url.searchParams.get('months'), from = url.searchParams.get('from');
-      if (months !== null && !['3', '12', '60'].includes(months) || from !== null && (months === null || isoDate(from) === null)) { response.writeHead(400); return response.end(JSON.stringify({ error: 'Ungültiger Zeitraum' })); }
+      if (months !== null && !['3', '12', '60'].includes(months) || from !== null && (months === null || isoDate(from) === null)) { response.writeHead(400); return response.end(JSON.stringify({ error: language === 'es' ? 'Periodo no válido' : 'Ungültiger Zeitraum' })); }
       if (!entry.data || !entry.data.latestPoll || !Array.isArray(entry.data.pollsters) || Date.now() - new Date(entry.data.fetchedAt).getTime() > ttl) {
         if (Date.now() - entry.lastAttempt > 60000 || entry.pending) {
           const pending = refresh(region);
@@ -191,7 +194,12 @@ const server = createServer(async (request, response) => {
           if (!entry.data || months === null) await pending;
         }
       }
-      if (!entry.data) { response.writeHead(503); return response.end(JSON.stringify({ error: `Die Umfragedaten für ${region.label} konnten noch nicht geladen werden. Bitte erneut versuchen.` })); }
+      if (!entry.data) {
+        response.writeHead(503);
+        const error = language === 'es' ? 'Aún no se han podido cargar los datos de las encuestas. Vuelve a intentarlo.'
+          : `Die Umfragedaten für ${region.label} konnten noch nicht geladen werden. Bitte erneut versuchen.`;
+        return response.end(JSON.stringify({ error }));
+      }
       const feed = feedStatus(region, entry);
       const { barcelonaPolls, campaignPolls, ...publicData } = entry.data;
       if (region.id === 'congreso') {
@@ -211,14 +219,17 @@ const server = createServer(async (request, response) => {
       const area = findArea(url.searchParams.get('country') || 'de', url.searchParams.get('region'));
       response.setHeader('Content-Type', 'application/json; charset=utf-8'); response.setHeader('Cache-Control', 'no-cache');
       if (!area) { response.writeHead(400); return response.end(JSON.stringify({ error: 'Unbekanntes Wahlgebiet' })); }
-      return response.end(JSON.stringify(contextFor(area.country.id, area.region.id)));
+      return response.end(JSON.stringify(contextFor(area.country.id, area.region.id, language)));
     }
     if (!files[path]) { response.writeHead(404); return response.end('Nicht gefunden'); }
     const [file, type] = files[path];
     const body = await readFile(`${publicDir}${file}`);
     response.setHeader('Content-Type', type === 'image/png' ? type : `${type}; charset=utf-8`);
     response.setHeader('Cache-Control', path === '/' ? 'no-store' : 'no-cache');
-    const content = path === '/' ? renderHomeElection(body.toString('utf8'), electionResults.read().result, providerNationalResult) : body;
+    const content = path === '/'
+      ? localizePage(renderHomeElection(body.toString('utf8'), electionResults.read().result, providerNationalResult, Date.now(), language), language, url)
+      : type === 'text/html' ? localizePage(body.toString('utf8'), language, url) : body;
+    if (type === 'text/html') response.setHeader('Content-Language', language);
     response.end(request.method === 'HEAD' ? undefined : content);
   } catch (error) { console.error(error.message); response.writeHead(500); response.end('Interner Fehler'); }
 });
