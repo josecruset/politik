@@ -41,7 +41,7 @@
   </section>
   <div class="election-intro">
     <nav class="election-links" aria-label="Wahlabend">
-      <a href="#livestreams">Live-TV</a><a href="#wahlbeteiligung">Wahlbeteiligung</a><a href="#ergebnisse">Ergebnisse</a><a href="#knappe-sitze">Knappe Sitze</a><a href="#einordnung">Einordnung</a><a href="#ergebnis-teilen">Teilen</a><a href="#sitzvergleich" id="seat-comparison-link">Sitzvergleich</a><a href="#auszaehlung">Auszählungsverlauf</a><a href="#umfragenvergleich">Umfragenvergleich</a><a href="#gemeinden">Gemeinden</a><a href="#zeitplan">Zeitplan</a><a href="#meldungen">Meldungen</a><a href="#x-meldungen">Beiträge auf X</a>
+      <a href="#livestreams">Live-TV</a><a href="#wahlbeteiligung">Wahlbeteiligung</a><a href="#ergebnisse">Ergebnisse</a><a href="#knappe-sitze">Knappe Sitze</a><a href="#einordnung">Einordnung</a><a href="#ergebnis-teilen">Teilen</a><a href="#sitzvergleich" id="seat-comparison-link">Sitzvergleich</a><a href="#auszaehlung">Sitzmehrheit</a><a href="#umfragenvergleich">Umfragenvergleich</a><a href="#gemeinden">Gemeinden</a><a href="#zeitplan">Zeitplan</a><a href="#meldungen">Meldungen</a><a href="#x-meldungen">Beiträge auf X</a>
     </nav>
   </div>
   <section class="dashboard election-panel election-ticker" aria-labelledby="ticker-title">
@@ -199,11 +199,19 @@
         <p class="election-source"><a id="results-direct" href="https://generales29n.com/embed/v1/espana/?lang=de" target="_blank" rel="noopener">Diese Ansicht öffnen</a> · <a href="https://resultados.29neleccionesgenerales.es/" target="_blank" rel="noopener">Amtliches Ergebnisportal</a></p>
       </section>
       <section class="dashboard election-panel" id="auszaehlung" aria-labelledby="count-history-title">
-        <h2 id="count-history-title">Sitze im Auszählungsverlauf</h2>
-        <p id="count-history-status" class="context-note">Der Verlauf beginnt mit den ersten veröffentlichten Sitzzahlen.</p>
+        <h2 id="count-history-title">Sitzmehrheit im Congreso</h2>
+        <p id="count-history-status" class="context-note">Die Sitzzahlen werden geladen.</p>
         <div id="count-history-data" hidden>
-          <fieldset class="history-parties" id="history-parties"><legend>Parteien für die Sitzsumme auswählen</legend><div id="history-options"></div></fieldset>
-          <p id="history-majority" class="context-note" aria-live="polite"></p>
+          <div class="congreso-seat-picker">
+            <div>
+              <fieldset class="history-parties" id="history-parties"><legend>Parteien für die Sitzsumme auswählen</legend><div id="history-options"></div></fieldset>
+              <p id="history-majority" class="context-note" aria-live="polite"></p>
+            </div>
+            <figure class="congreso-seat-figure">
+              <div id="congreso-seat-circle" class="congreso-seat-circle" role="img" aria-labelledby="congreso-seat-capacity" aria-describedby="history-majority"></div>
+              <figcaption id="congreso-seat-capacity">350 Sitze insgesamt · Mehrheit ab 176</figcaption>
+            </figure>
+          </div>
           <figure class="count-history-chart" id="history-figure" hidden>
             <svg id="history-chart" viewBox="0 0 620 240" role="img" aria-label="Sitzsumme der ausgewählten Parteien im Zeitverlauf"></svg>
             <figcaption>Auszählungsstände in Madrider Zeit. Die Linie bei 176 Sitzen markiert die absolute Mehrheit im Congreso.</figcaption>

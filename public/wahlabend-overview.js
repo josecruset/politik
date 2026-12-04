@@ -18,7 +18,8 @@ let previousVisit = {};
 try { previousVisit = JSON.parse(localStorage.getItem(visitKey)) || {}; } catch { /* The ticker works without storage. */ }
 const visit = { ...previousVisit };
 const svgNS = 'http://www.w3.org/2000/svg';
-const majority = 176;
+const congresoSeats = 350;
+const majority = congresoSeats / 2 + 1;
 const selectedParties = new Set();
 let history = [], overviewSignature, selectionMade = false;
 let lastOverview, congresoActive = true;
@@ -223,8 +224,7 @@ function svgElement(tag, attributes, text) {
 
 function drawHistory(points) {
   const first = new Date(points[0].time), last = new Date(points.at(-1).time);
-  const hasTimeline = last > first;
-  const x = stamp => hasTimeline ? 42 + (Date.parse(stamp) - first.getTime()) / (last - first) * 550 : 317;
+  const x = stamp => 42 + (Date.parse(stamp) - first.getTime()) / (last - first) * 550;
   const topSeats = Math.max(200, Math.ceil(Math.max(...points.map(point => point.total)) / 50) * 50);
   const y = seats => 203 - seats / topSeats * 172;
   const lastPoint = points.at(-1);
@@ -235,40 +235,50 @@ function drawHistory(points) {
     svgElement('line', { x1: 42, x2: 592, y1: y(seats), y2: y(seats), class: 'history-grid-line' }),
     svgElement('text', { x: 35, y: y(seats) + 4, 'text-anchor': 'end' }, String(seats)),
   ]);
-  const series = hasTimeline ? [svgElement('path', {
-    d: points.slice(1).reduce((commands, point) => `${commands} H${x(point.time).toFixed(2)} V${y(point.total).toFixed(2)}`, `M${x(points[0].time)} ${y(points[0].total).toFixed(2)}`),
-    class: 'history-series',
-  })] : [svgElement('text', { x: lastX, y: lastY - 12, 'text-anchor': 'middle' }, msg`${lastPoint.total} Sitze`)];
+  const path = points.slice(1).reduce((commands, point) => `${commands} H${x(point.time).toFixed(2)} V${y(point.total).toFixed(2)}`, `M${x(points[0].time)} ${y(points[0].total).toFixed(2)}`);
   const sameDay = dateLabel.format(first) === dateLabel.format(last);
-  const stampLabel = stamp => sameDay && hasTimeline ? timeLabel.format(stamp) : `${dateLabel.format(stamp)} · ${timeLabel.format(stamp)}`;
-  const timeTicks = hasTimeline
-    ? [svgElement('text', { x: 42, y: 228 }, stampLabel(first)),
-      svgElement('text', { x: 592, y: 228, 'text-anchor': 'end' }, stampLabel(last))]
-    : [svgElement('text', { x: lastX, y: 228, 'text-anchor': 'middle' }, stampLabel(last))];
+  const stampLabel = stamp => sameDay ? timeLabel.format(stamp) : `${dateLabel.format(stamp)} · ${timeLabel.format(stamp)}`;
   chart.replaceChildren(...grid,
     svgElement('line', { x1: 42, x2: 592, y1: y(majority), y2: y(majority), class: 'history-majority-line' }),
     svgElement('text', { x: 588, y: y(majority) - 7, 'text-anchor': 'end' }, msg`${majority} · Mehrheit`),
-    ...series,
-    svgElement('circle', { cx: lastX, cy: lastY, r: hasTimeline ? 4 : 6, class: 'history-marker' }),
-    ...timeTicks,
+    svgElement('path', { d: path, class: 'history-series' }),
+    svgElement('circle', { cx: lastX, cy: lastY, r: 4, class: 'history-marker' }),
+    svgElement('text', { x: 42, y: 228 }, stampLabel(first)),
+    svgElement('text', { x: 592, y: 228, 'text-anchor': 'end' }, stampLabel(last)),
   );
 }
 
+function drawSeatCircle(parties) {
+  let seats = 0;
+  const slices = parties.map(party => {
+    const start = seats / congresoSeats * 100;
+    seats += party.seats;
+    return `${congresoColor(party)} ${start}% ${seats / congresoSeats * 100}%`;
+  });
+  slices.push(`var(--inactive) ${seats / congresoSeats * 100}% 100%`);
+  const circle = $('congreso-seat-circle');
+  circle.style.backgroundImage = seats ? `conic-gradient(${slices.join(', ')})` : '';
+  circle.dataset.majority = String(seats >= majority);
+  return seats;
+}
+
 function renderHistorySeries() {
-  const points = history.map(point => ({
-    time: point.time, total: point.seats.filter(party => selectedParties.has(party.id)).reduce((sum, party) => sum + party.seats, 0),
-  }));
-  const last = points.at(-1);
+  const last = history.at(-1);
+  const selectedSeats = point => point.seats.filter(party => selectedParties.has(party.id));
+  const total = drawSeatCircle(selectedSeats(last));
   const status = $('history-majority');
-  const show = Boolean(last && selectedParties.size);
-  if (show) {
-    const detail = last.total >= majority ? t('absolute Mehrheit erreicht') : msg`noch ${majority - last.total} bis zur absoluten Mehrheit`;
-    status.textContent = msg`${last.total} Sitze · ${detail} · Stand ${timeLabel.format(voteTime(last.time))} Uhr`;
+  if (selectedParties.size) {
+    const detail = total >= majority ? t('absolute Mehrheit erreicht') : msg`noch ${majority - total} bis zur absoluten Mehrheit`;
+    status.textContent = msg`${total} Sitze · ${detail} · Stand ${timeLabel.format(voteTime(last.time))} Uhr`;
   } else status.textContent = t('Wähle eine oder mehrere Parteien aus.');
-  $('history-figure').hidden = !show;
-  $('history-table-wrap').hidden = !show || points.length < 2;
-  if (show) drawHistory(points);
-  if (!show || points.length < 2) return;
+  const showTimeline = selectedParties.size > 0 && history.length > 1;
+  $('history-figure').hidden = !showTimeline;
+  $('history-table-wrap').hidden = !showTimeline;
+  if (!showTimeline) return;
+  const points = history.map(point => ({
+    time: point.time, total: selectedSeats(point).reduce((sum, party) => sum + party.seats, 0),
+  }));
+  drawHistory(points);
   const changes = points.slice(1).flatMap((point, i) => {
     const before = points[i].total;
     const difference = point.total - before;
@@ -277,14 +287,15 @@ function renderHistorySeries() {
     const stamp = voteTime(point.time);
     return [tableRow(`${dateLabel.format(stamp)}, ${secondsLabel.format(stamp)}`, [String(point.total), signed.format(difference) + crossing])];
   });
-  $('history-rows').replaceChildren(...(changes.length ? changes.slice(-8).reverse() : [tableRow(t('Seit dem ersten Stand'), [String(last.total), t('Unverändert')])]));
+  $('history-rows').replaceChildren(...(changes.length ? changes.slice(-8).reverse() : [tableRow(t('Seit dem ersten Stand'), [String(total), t('Unverändert')])]));
 }
 
 function showHistory(points) {
   history = points;
   const last = points.at(-1);
   $('count-history-data').hidden = !last;
-  $('count-history-status').textContent = points.length > 1 ? msg`${points.length} gespeicherte Sitzstände im Congreso.` : last ? t('Ein Sitzstand ist gespeichert. Die Verlaufslinie erscheint ab zwei Ständen.') : t('Der Verlauf beginnt mit den ersten veröffentlichten Sitzzahlen.');
+  $('count-history-status').hidden = points.length === 1;
+  $('count-history-status').textContent = last ? msg`${points.length} gespeicherte Sitzstände im Congreso.` : t('Die Sitzverteilung erscheint, sobald Sitzzahlen vorliegen.');
   if (!last) return;
   if (!selectionMade) {
     selectedParties.add(last.seats[0].id);
@@ -305,7 +316,11 @@ function showHistory(points) {
       else selectedParties.delete(id);
       renderHistorySeries();
     });
-    label.append(input, party);
+    const swatch = document.createElement('span');
+    swatch.className = 'swatch';
+    swatch.setAttribute('aria-hidden', 'true');
+    swatch.style.setProperty('--seat-color', congresoColor({ label: party }));
+    label.append(input, swatch, party);
     options.append(label);
   }
   renderHistorySeries();

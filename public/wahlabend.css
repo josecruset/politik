@@ -65,6 +65,13 @@
 .history-parties legend { color: var(--secondary); font-size: 13px; padding: 0 4px; }
 #history-options { display: flex; flex-wrap: wrap; gap: 8px 13px; }
 #history-options label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+#history-options .swatch { background: var(--seat-color); }
+.congreso-seat-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 18px; align-items: center; }
+.congreso-seat-figure { display: grid; justify-items: center; gap: 10px; min-width: 0; margin: 0; }
+.congreso-seat-figure figcaption { color: var(--secondary); font-size: 12px; text-align: center; }
+.congreso-seat-circle { position: relative; width: min(100%, 235px); aspect-ratio: 1; border-radius: 50%; background: var(--inactive); outline: 1px solid var(--border); }
+.congreso-seat-circle::after { position: absolute; inset: 0 auto 0 50%; border-left: 1px dashed var(--secondary); opacity: .8; content: ""; }
+.congreso-seat-circle[data-majority="true"] { outline: 2px solid var(--accent); }
 .count-history-chart { margin: 8px 0 10px; }
 .count-history-chart svg { display: block; width: 100%; }
 .count-history-chart text { fill: var(--secondary); font: 13px system-ui, sans-serif; }
