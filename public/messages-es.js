@@ -1,4 +1,7 @@
 export const messages = {
+  "Anteile an gültigen Stimmen": "Porcentajes sobre los votos válidos",
+  "Leere Stimmzettel": "Votos en blanco",
+  "Ungültige Stimmen": "Votos nulos",
   "Wahlpunkte zeigen Anteile an allen Wahlberechtigten.": "Los puntos de resultados muestran porcentajes sobre todo el censo electoral.",
   "Wähle einen Zeitraum mit Wahltermin, um Wahlergebnisse zu sehen.": "Selecciona un periodo que incluya una elección para ver sus resultados.",
   "Für einzelne Wahlen fehlen Angaben zur Wahlbeteiligung.": "Faltan datos de participación para algunas elecciones.",

@@ -1,7 +1,7 @@
 import { language, locale, msg, t } from './language.js';
 import { renderElectionExtras } from './wahlabend-extras.js';
 import { bindElectionBasis, usesElectorate } from './election-basis.js';
-import { nonVoterParty, shareOfElectorate, sharesWithNonVoters } from './election-shares.js';
+import { congresoVoteBreakdown, nonVoterParty, shareOfElectorate } from './election-shares.js';
 
 const $ = id => document.getElementById(id);
 const madrid = 'Europe/Madrid';
@@ -11,6 +11,7 @@ const secondsLabel = new Intl.DateTimeFormat(locale, { timeZone: madrid, hour: '
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
 const signed = new Intl.NumberFormat(locale, { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
 const percent = value => value === null ? '—' : `${number.format(value)} %`;
+const votePercent = value => value < 0.005 ? `< ${percent(0.01)}` : percent(value);
 const voteTime = value => new Date(value);
 const visitKey = 'politik-29n-last-visit';
 let previousVisit = {};
@@ -21,6 +22,16 @@ const majority = 176;
 const selectedParties = new Set();
 let history = [], overviewSignature, selectionMade = false;
 let lastOverview, congresoActive = true;
+const congresoColors = new Map([
+  ['PP', '#1685cb'], ['PSOE', '#e11318'], ['VOX', '#388830'], ['FA', '#b8d856'],
+  ['ERC', '#ffb232'], ['ADELANTE ANDALUCÍA', '#24c87f'], ['EH BILDU', '#a3c940'],
+  ['SALF', '#9d4f2a'], ['JxCat', '#00c5b3'], ['COMPROMIS-EUPV-PODEM-ERPV', '#f15722'],
+  ['B.N.G.', '#76b2e1'], ['EAJ-PNV', '#288a59'], ['PODEMOS', '#8a64e9'],
+  ['1.ºCAN-CCa', '#e8c900'], ['UPN-PP', '#0556a1'],
+]);
+const ballotColors = { 'non-voters': nonVoterParty.color, blank: '#cfdae1', invalid: '#525b66' };
+const votePie = $('congreso-vote-pie');
+let pieSlices = [];
 
 function updateVisit(field, timestamp) {
   if (!timestamp || timestamp <= (visit[field] || '')) return;
@@ -104,24 +115,90 @@ function showPollComparison(polls, result) {
   $('poll-comparison-sources').hidden = !polls.pollSource && !result;
 }
 
+function congresoColor({ label, kind }) {
+  if (kind) return ballotColors[kind];
+  if (congresoColors.has(label)) return congresoColors.get(label);
+  const hash = [...label].reduce((value, char) => (Math.imul(value, 31) + char.codePointAt(0)) >>> 0, 0);
+  return `hsl(${hash % 360} 45% ${44 + hash % 23}%)`;
+}
+
+function renderCongresoCharts(rows, maximum) {
+  const bars = rows.slice(0, 8).map(({ label, pct, color }) => {
+    const item = document.createElement('li');
+    const name = document.createElement('span');
+    const value = document.createElement('strong');
+    const track = document.createElement('span');
+    const fill = document.createElement('span');
+    name.textContent = label;
+    value.textContent = votePercent(pct);
+    track.className = 'congreso-bar-track';
+    track.setAttribute('aria-hidden', 'true');
+    fill.className = 'congreso-bar-fill';
+    fill.style.setProperty('--vote-color', color);
+    fill.style.width = `${pct / maximum * 100}%`;
+    track.append(fill);
+    item.append(name, value, track);
+    return item;
+  });
+  $('congreso-vote-bars').replaceChildren(...bars);
+  $('congreso-bar-max').textContent = percent(maximum);
+
+  let start = 0;
+  pieSlices = rows.map((row, index) => {
+    const end = index === rows.length - 1 ? 100 : Math.min(start + row.pct, 100);
+    const slice = { ...row, start, end };
+    start = end;
+    return slice;
+  });
+  const segments = pieSlices.map(({ color, start, end }) => `${color} ${start}% ${end}%`);
+  votePie.style.backgroundImage = `conic-gradient(${segments.join(', ')})`;
+  showPieValue(pieSlices[0]);
+}
+
+function showPieValue(slice) {
+  if (slice) $('congreso-pie-value').textContent = `${slice.label} · ${votePercent(slice.pct)}`;
+}
+
+function inspectPie(event) {
+  const { left, top, width, height } = votePie.getBoundingClientRect();
+  const x = event.clientX - left - width / 2;
+  const y = event.clientY - top - height / 2;
+  if (Math.hypot(x, y) < 6) return;
+  const angle = (Math.atan2(x, -y) / (Math.PI * 2) * 100 + 100) % 100;
+  showPieValue(pieSlices.find(slice => angle < slice.end));
+}
+
+votePie.addEventListener('pointermove', inspectPie);
+votePie.addEventListener('pointerdown', inspectPie);
+
 function showCongresoVotes() {
   const result = lastOverview?.result;
-  const available = congresoActive && Boolean(result?.electorate && result.partyResults?.length);
-  const showElectorate = available && usesElectorate();
-  $('congreso-election-control').hidden = !available;
-  $('congreso-electorate').hidden = !showElectorate;
+  const available = congresoActive && Boolean(result?.partyResults?.length);
+  const electorate = available && usesElectorate() ? result.electorate : null;
+  $('congreso-election-control').hidden = !available || !result.electorate;
+  $('congreso-votes').hidden = !available;
   if (congresoActive) {
-    $('results-frame').hidden = showElectorate;
-    $('results-direct').textContent = showElectorate ? t('Standardansicht öffnen') : t('Diese Ansicht öffnen');
+    $('results-frame').hidden = Boolean(electorate);
+    $('results-direct').textContent = electorate ? t('Standardansicht öffnen') : t('Diese Ansicht öffnen');
   }
-  if (!showElectorate) return;
-  $('congreso-electorate-note').textContent = result.electorate.partial
-    ? t('Bezugsgröße sind die ausgewerteten Wahlbezirke.')
-    : t('Anteile an allen Wahlberechtigten');
-  const rows = sharesWithNonVoters(result.partyResults, result.electorate, t(nonVoterParty.label));
-  $('congreso-electorate-rows').replaceChildren(...rows.map(party => tableRow(party.label, [
-    percent(party.pct), party.seats == null ? '—' : number.format(party.seats),
-  ])));
+  if (!available) return;
+  $('congreso-vote-basis').textContent = electorate?.partial
+    ? t('Anteile an allen Wahlberechtigten') + ' · ' + t('Bezugsgröße sind die ausgewerteten Wahlbezirke.')
+    : t(electorate ? 'Anteile an allen Wahlberechtigten' : 'Anteile an gültigen Stimmen');
+  const rows = congresoVoteBreakdown(result.partyResults, electorate).map(row => ({
+    ...row, label: row.kind ? t(row.label) : row.label, color: congresoColor(row),
+  }));
+  const largest = Math.max(result.partyResults[0].pct, rows[0].pct, (result.electorate?.nonVoterShare ?? 0) * 100);
+  renderCongresoCharts(rows, Math.ceil(largest / 10) * 10);
+  $('congreso-vote-rows').replaceChildren(...rows.map(({ label, pct, seats, color }) => {
+    const row = tableRow(label, [votePercent(pct), seats == null ? '—' : number.format(seats)]);
+    const swatch = document.createElement('i');
+    swatch.className = 'swatch';
+    swatch.setAttribute('aria-hidden', 'true');
+    swatch.style.setProperty('--vote-color', color);
+    row.firstElementChild.prepend(swatch);
+    return row;
+  }));
 }
 
 export function setCongresoActive(active) {

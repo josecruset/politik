@@ -119,14 +119,29 @@
         <label class="election-basis" id="congreso-election-control" hidden>Wahlergebnisse bezogen auf
           <select id="congreso-election-basis"><option value="valid">Gültige Stimmen</option><option value="electorate">Alle Wahlberechtigten</option></select>
         </label>
-        <div id="congreso-electorate" hidden>
-          <p class="context-note" id="congreso-electorate-note"></p>
-          <div class="election-table-scroll">
-            <table class="election-table" aria-label="Anteile an allen Wahlberechtigten">
-              <thead><tr><th scope="col">Partei</th><th scope="col">Anteil</th><th scope="col">Sitze</th></tr></thead>
-              <tbody id="congreso-electorate-rows"></tbody>
-            </table>
+        <div id="congreso-votes" hidden>
+          <p class="context-note" id="congreso-vote-basis"></p>
+          <div class="congreso-charts">
+            <figure class="congreso-chart">
+              <figcaption>Größte Anteile</figcaption>
+              <ol class="congreso-bar-list" id="congreso-vote-bars"></ol>
+              <div class="congreso-bar-axis" aria-hidden="true"><span>0 %</span><span id="congreso-bar-max"></span></div>
+            </figure>
+            <figure class="congreso-chart">
+              <figcaption id="congreso-pie-title">Verteilung als Tortengrafik</figcaption>
+              <div id="congreso-vote-pie" class="congreso-pie" role="img" aria-labelledby="congreso-pie-title" aria-describedby="congreso-vote-basis"></div>
+              <p class="congreso-pie-value" id="congreso-pie-value" aria-hidden="true"></p>
+            </figure>
           </div>
+          <details class="seat-comparison">
+            <summary>Alle Anteile und Sitze</summary>
+            <div class="election-table-scroll">
+              <table class="election-table" aria-describedby="congreso-vote-basis">
+                <thead><tr><th scope="col">Partei</th><th scope="col">Anteil</th><th scope="col">Sitze</th></tr></thead>
+                <tbody class="congreso-vote-rows" id="congreso-vote-rows"></tbody>
+              </table>
+            </div>
+          </details>
         </div>
         <details class="seat-comparison" id="sitzvergleich">
           <summary>Sitzvergleich mit 2023</summary>

@@ -38,6 +38,19 @@
 .election-table th:not(:first-child), .election-table td { text-align: right; }
 .election-table td { white-space: nowrap; }
 .election-table caption { text-align: left; font-weight: 650; padding: 8px; }
+.congreso-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; margin: 12px 0; }
+.congreso-chart { display: grid; align-content: start; gap: 10px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 7px; }
+.congreso-chart figcaption { font-size: 14px; font-weight: 650; color: var(--text); }
+.congreso-bar-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.congreso-bar-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; align-items: baseline; font-size: 12px; }
+.congreso-bar-list li span:first-child, .congreso-vote-rows th { overflow-wrap: anywhere; }
+.congreso-bar-list strong, .congreso-bar-axis { font-variant-numeric: tabular-nums; }
+.congreso-bar-track { grid-column: 1 / -1; height: 7px; border-radius: 3px; background: var(--inactive); }
+.congreso-bar-fill { display: block; height: 100%; border-radius: inherit; background: var(--vote-color); }
+.congreso-bar-axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
+.congreso-pie { width: min(100%, 252px); aspect-ratio: 1; align-self: center; justify-self: center; margin: 4px 0; border-radius: 50%; outline: 1px solid var(--border); }
+.congreso-pie-value { min-height: 2lh; margin: 0; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.congreso-vote-rows .swatch { margin-inline-end: 6px; background: var(--vote-color); }
 .election-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; }
 .election-scope select { max-width: 100%; }
 .election-analysis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); gap: 14px; font-size: 13px; }

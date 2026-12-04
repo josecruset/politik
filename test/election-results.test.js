@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { createElectionResults, electionPollComparison, parseNationalResults, recordElectionResult } from '../src/election-results.js';
-import { sharesWithNonVoters } from '../public/election-shares.js';
+import { congresoVoteBreakdown, sharesWithNonVoters } from '../public/election-shares.js';
 
 const time = '2026-11-29T20:01:00.000Z';
 const officialUrl = 'https://resultados.29neleccionesgenerales.es/';
@@ -49,6 +49,24 @@ test('national results add matching provincial rows and use valid votes includin
   assert.equal(result.sourceUrl, officialUrl);
   assert.deepEqual(result.voteShares, { 'es-pp': 40, 'es-psoe': 56 });
   assert.deepEqual(result.seats.map(party => [party.id, party.seats]), [['psoe', 38], ['pp', 31]]);
+});
+
+test('Congreso chart shares account for the full selected denominator and retain each candidature', () => {
+  const parties = [
+    { label: 'PP', pct: 60, seats: 10 },
+    { label: 'PSOE', pct: 34.996, seats: 5 },
+    { label: 'Minor list', pct: 0.004, seats: 0 },
+  ];
+  const valid = congresoVoteBreakdown(parties);
+  assert.deepEqual(valid.map(row => row.label), ['PP', 'PSOE', 'Leere Stimmzettel', 'Minor list']);
+  const electorate = congresoVoteBreakdown(parties, { validShare: .75, nonVoterShare: .2 });
+  assert.deepEqual(electorate.map(row => row.label), ['PP', 'PSOE', 'Nichtwähler', 'Ungültige Stimmen', 'Leere Stimmzettel', 'Minor list']);
+  assert.equal(electorate[0].pct, 45);
+  assert.equal(electorate[0].seats, 10);
+  assert.equal(electorate.at(-1).pct, 0.003);
+  for (const rows of [valid, electorate]) {
+    assert.ok(Math.abs(rows.reduce((total, row) => total + row.pct, 0) - 100) < 1e-8);
+  }
 });
 
 test('the live feed excludes embargoed, simulated, future and unattributed results', () => {
