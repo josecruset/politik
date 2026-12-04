@@ -1,4 +1,10 @@
 export const messages = {
+  "Wahlpunkte zeigen Anteile an allen Wahlberechtigten.": "Los puntos de resultados muestran porcentajes sobre todo el censo electoral.",
+  "Wähle einen Zeitraum mit Wahltermin, um Wahlergebnisse zu sehen.": "Selecciona un periodo que incluya una elección para ver sus resultados.",
+  "Für einzelne Wahlen fehlen Angaben zur Wahlbeteiligung.": "Faltan datos de participación para algunas elecciones.",
+  "Bezugsgröße sind die ausgewerteten Wahlbezirke.": "La base es el censo de las mesas escrutadas.",
+  "Anteile an allen Wahlberechtigten": "Porcentajes sobre todo el censo electoral",
+  "Standardansicht öffnen": "Abrir la vista original",
   "Bundestagswahl": "Elecciones federales (Bundestag)",
   "Parlamentswahl (Congreso)": "Elecciones generales (Congreso)",
   "Katalonien": "Cataluña",

@@ -1,4 +1,5 @@
 import { DAY, rollingAverage, listPollsters } from './data.js';
+import { congresoElectorate } from './election-electorate.js';
 import { CAMPAIGN_URL, campaignElectionParty, campaignKeys, campaignParties, campaignSnapshot, parseCampaignTable, selectCampaignPolls } from './spain-campaign.js';
 
 export const SPAIN_POLLS_URL = 'https://bismuthmedia.net/api/v1/countries/spain';
@@ -78,7 +79,9 @@ export function parseSpainElection(result, date, parties) {
   }
   const values = Object.fromEntries(parties.map(p => [p.id, votes.has(p.key) ? Number((votes.get(p.key) / result.totals.valid * 100).toFixed(2)) : null]));
   if (!Object.values(values).some(v => v !== null) || Object.values(values).some(v => v > 100)) throw new Error(`Keine passenden Parteiergebnisse für ${date}`);
-  return { date, label: 'Parlamentswahl (Congreso)', values, candidacies: Object.fromEntries(parties.filter(p => names.has(p.key)).map(p => [p.id, names.get(p.key).join(' + ')])), sourceUrl: result.source_url, official: result.official === true };
+  const electorate = congresoElectorate(result);
+  return { date, label: 'Parlamentswahl (Congreso)', values, candidacies: Object.fromEntries(parties.filter(p => names.has(p.key)).map(p => [p.id, names.get(p.key).join(' + ')])), sourceUrl: result.source_url, official: result.official === true,
+    ...(electorate ? { electorate } : {}) };
 }
 
 const partyId = key => `es-${key.toLowerCase().replaceAll(' ', '-')}`;

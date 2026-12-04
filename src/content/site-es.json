@@ -1,4 +1,13 @@
 {
+  "Anteil": "Porcentaje",
+  "Wahlergebnisse bezogen auf": "Base de los resultados electorales",
+  "Gültige Stimmen": "Votos válidos",
+  "Alle Wahlberechtigten": "Todo el censo electoral",
+  "Anteile an allen Wahlberechtigten": "Porcentajes sobre todo el censo electoral",
+  "Bezugsgröße sind die ausgewerteten Wahlbezirke.": "La base es el censo de las mesas escrutadas.",
+  "Abweichung = Ergebnis minus 7-Tage-Ø in Prozentpunkten. Stimmenanteile beziehen sich auf gültige Stimmen einschließlich weißer Stimmzettel.": "La diferencia es el resultado menos la media de 7 días, en puntos porcentuales. Los porcentajes se calculan sobre los votos válidos, incluidos los votos en blanco.",
+  "Umfrage und Wahlergebnis haben unterschiedliche Bezugsgrößen.": "La encuesta y el resultado electoral utilizan bases distintas.",
+  "Regionale PSOE-Listen einschließlich PSC werden zusammengefasst. UPN-PP wird nicht PP zugerechnet. Frente Amplio enthält seine regionalen Listen. Front Valencià enthält COMPROMIS-EUPV-PODEM-ERPV. Gemeinsame Listen werden nicht auf Mitgliedsparteien aufgeteilt. Fehlende Werte bleiben „—“.": "Se agrupan las listas regionales del PSOE, incluido el PSC. UPN-PP se muestra por separado del PP. Frente Amplio incluye sus listas regionales. Front Valencià incluye COMPROMIS-EUPV-PODEM-ERPV. Las listas conjuntas se presentan agrupadas. «—» indica que faltan datos.",
   "Umfragewerte Parteien und Regierung": "Encuestas de partidos y valoración del Gobierno",
   "Umfragen aus Deutschland, Spanien und den USA im Zeitverlauf: Parteien im 7-Tage-Durchschnitt, Zufriedenheitswerte und US-Prognosemärkte von Polymarket.": "Evolución de las encuestas en Alemania, España y Estados Unidos. Medias de siete días, valoración del Gobierno y mercados de predicción de Polymarket en EE. UU.",
   "Politik Startseite": "Inicio de Politik",

@@ -134,6 +134,10 @@
 .home-election-parties div { padding: 8px 10px; border-radius: 6px; background: var(--inactive); }
 .home-election-parties dt { font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
 .home-election-parties dd { margin: 4px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.home-election-parties[hidden], .election-basis[hidden] { display: none; }
+.election-basis { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 10px 0; color: var(--secondary); font-size: 13px; }
+.election-basis select { color: var(--text); font: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; }
+#chart-non-voters:not([hidden]) { display: inline-flex; align-items: center; gap: 5px; font-weight: 650; margin-right: 10px; }
 .home-election-links { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 15px; font-size: 14px; }
 .home-election-links a { color: var(--link); text-underline-offset: 3px; }
 .home-election-links a:hover { color: var(--link-hover); }

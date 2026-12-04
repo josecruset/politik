@@ -44,6 +44,10 @@
     <p id="freshness" class="feed-status" role="status" hidden></p>
     <p id="spain-election" class="feed-status" hidden></p>
     <div class="period-controls" aria-label="Zeitraum"><button id="period-previous" type="button" disabled>Früher</button><label>Zeitraum <select id="period-months"><option value="3">3 Monate</option><option value="12" selected>12 Monate</option><option value="60">5 Jahre</option></select></label><button id="period-next" type="button" disabled>Später</button><button id="period-latest" type="button" disabled>Aktuell</button></div>
+    <label class="election-basis" id="chart-election-control" hidden>Wahlergebnisse bezogen auf
+      <select id="chart-election-basis" aria-describedby="chart-election-note"><option value="valid">Gültige Stimmen</option><option value="electorate">Alle Wahlberechtigten</option></select>
+    </label>
+    <p class="context-note" id="chart-election-note" role="status" hidden><span id="chart-non-voters" hidden></span><span id="chart-election-method"></span></p>
     <div class="chart-toolbar"><span id="axis-label">Umfragewert in %</span><strong id="period">Letzte 12 Monate</strong></div>
     <div class="chart-frame" id="chart-frame">
       <svg id="y-axis" aria-hidden="true"></svg>

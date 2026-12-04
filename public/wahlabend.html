@@ -116,6 +116,18 @@
           <button type="button" data-result="karte" aria-pressed="false">Provinzkarte</button>
           <button type="button" data-result="mehrheiten" aria-pressed="false">Mehrheiten</button>
         </div>
+        <label class="election-basis" id="congreso-election-control" hidden>Wahlergebnisse bezogen auf
+          <select id="congreso-election-basis"><option value="valid">Gültige Stimmen</option><option value="electorate">Alle Wahlberechtigten</option></select>
+        </label>
+        <div id="congreso-electorate" hidden>
+          <p class="context-note" id="congreso-electorate-note"></p>
+          <div class="election-table-scroll">
+            <table class="election-table" aria-label="Anteile an allen Wahlberechtigten">
+              <thead><tr><th scope="col">Partei</th><th scope="col">Anteil</th><th scope="col">Sitze</th></tr></thead>
+              <tbody id="congreso-electorate-rows"></tbody>
+            </table>
+          </div>
+        </div>
         <details class="seat-comparison" id="sitzvergleich">
           <summary>Sitzvergleich mit 2023</summary>
           <p class="context-note">Sobald Ergebnisse für 2026 vorliegen, zeigt das Congreso-Widget den Vergleich mit 2023. Hier stehen die amtlichen Sitzzahlen der Wahl vom 23. Juli 2023.</p>
@@ -193,14 +205,19 @@
       </section>
       <section class="dashboard election-panel" id="umfragenvergleich" aria-labelledby="poll-comparison-title">
         <h2 id="poll-comparison-title">Umfragen und Wahlergebnis</h2>
+        <label class="election-basis" id="poll-election-control" hidden>Wahlergebnisse bezogen auf
+          <select id="poll-election-basis"><option value="valid">Gültige Stimmen</option><option value="electorate">Alle Wahlberechtigten</option></select>
+        </label>
         <p id="poll-comparison-status" class="context-note">Letzte Einzelumfrage und 7-Tage-Durchschnitt vor der Wahl.</p>
         <div class="election-table-scroll" id="poll-comparison-table" hidden>
           <table class="election-table" aria-label="Vergleich der nationalen Stimmenanteile im Congreso">
-            <thead><tr><th scope="col">Partei</th><th scope="col">Letzte Umfrage</th><th scope="col">7-Tage-Ø</th><th scope="col">Ergebnis</th><th scope="col">Abweichung zum Ø</th></tr></thead>
+            <thead><tr><th scope="col">Partei</th><th scope="col">Letzte Umfrage</th><th scope="col">7-Tage-Ø</th><th scope="col">Ergebnis</th><th scope="col" id="poll-difference-heading">Abweichung zum Ø</th></tr></thead>
             <tbody id="poll-comparison-rows"></tbody>
           </table>
         </div>
-        <p class="context-note">Abweichung = Ergebnis minus 7-Tage-Ø in Prozentpunkten; beide Werte auf zwei Dezimalstellen gerundet. Stimmenanteile beziehen sich auf gültige Stimmen einschließlich weißer Stimmzettel. Regionale PSOE-Listen einschließlich PSC werden zusammengefasst; UPN-PP wird nicht PP zugerechnet. Frente Amplio enthält seine regionalen Listen; Front Valencià die Liste COMPROMIS-EUPV-PODEM-ERPV. Gemeinsame Listen werden nicht auf Mitgliedsparteien aufgeteilt. Fehlende Werte bleiben „—“.</p>
+        <p class="context-note" id="poll-valid-note">Abweichung = Ergebnis minus 7-Tage-Ø in Prozentpunkten. Stimmenanteile beziehen sich auf gültige Stimmen einschließlich weißer Stimmzettel.</p>
+        <p class="context-note" id="poll-electorate-note" hidden>Umfrage und Wahlergebnis haben unterschiedliche Bezugsgrößen.</p>
+        <p class="context-note">Regionale PSOE-Listen einschließlich PSC werden zusammengefasst. UPN-PP wird nicht PP zugerechnet. Frente Amplio enthält seine regionalen Listen. Front Valencià enthält COMPROMIS-EUPV-PODEM-ERPV. Gemeinsame Listen werden nicht auf Mitgliedsparteien aufgeteilt. Fehlende Werte bleiben „—“.</p>
         <p class="election-source"><a href="https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-20742" target="_blank" rel="noopener">Wahltermin (BOE)</a> · <a href="https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23103" target="_blank" rel="noopener">Kandidaturen (BOE)</a> · <a href="https://generales29n.com/fuentes/" target="_blank" rel="noopener">Herkunft und Methodik der Ergebnisdaten</a></p>
         <p class="election-source" id="poll-comparison-sources" hidden><a id="poll-comparison-source" target="_blank" rel="noopener">Quelle der Einzelumfrage</a><span id="poll-result-sources" hidden> · Ergebnis: <a class="official-result-link" href="https://resultados.29neleccionesgenerales.es/" target="_blank" rel="noopener">Spanisches Innenministerium</a> über <a href="https://29nresponde.es/de/resultados/" target="_blank" rel="noopener">29N Responde</a></span></p>
       </section>
@@ -232,6 +249,9 @@
         </label>
         <div class="election-share-card">
           <h3 id="share-name">Ganz Spanien</h3>
+          <label class="election-basis" id="share-election-control" hidden>Wahlergebnisse bezogen auf
+            <select id="share-election-basis"><option value="valid">Gültige Stimmen</option><option value="electorate">Alle Wahlberechtigten</option></select>
+          </label>
           <p id="share-summary">Datenstand wird geladen …</p>
           <p class="context-note" id="share-time"></p>
           <a id="share-source" href="https://resultados.29neleccionesgenerales.com/" target="_blank" rel="noopener">Quelle öffnen</a>

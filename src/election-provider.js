@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { SPAIN_2026_RESULTS_START, SPAIN_2026_RESULTS_URL } from './spain.js';
+import { congresoElectorate } from './election-electorate.js';
 
 const origin = 'https://api.generales29n.com';
 const root = '/v1/congreso-2026-11/';
@@ -36,7 +37,9 @@ export function parseProviderScope(data, manifest, code, now = Date.now()) {
     const pct = verifiedPercent(row?.pct), label = typeof row?.acronym === 'string' ? row.acronym.trim() : '';
     return label && label.length <= 120 && pct > 0 && Number.isSafeInteger(row.votes) && row.votes > 0 ? [{ label, pct }] : [];
   }).sort((a, b) => b.pct - a.pct).slice(0, code ? 3 : 5) : [];
-  const result = leaders.length ? { time, sourceUrl, counted, leaders, status: manifest.phase === 'final' && data.seats_provisional === false ? 'final' : 'provisional' } : null;
+  const electorate = leaders.length ? congresoElectorate(data) : null;
+  const result = leaders.length ? { time, sourceUrl, counted, leaders, status: manifest.phase === 'final' && data.seats_provisional === false ? 'final' : 'provisional',
+    ...(electorate ? { electorate } : {}) } : null;
   return { turnout, result };
 }
 

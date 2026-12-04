@@ -1,5 +1,5 @@
 import { language, locale, msg, t } from './language.js';
-import { showTickerNews, showTickerSchedule, updateOverview } from './wahlabend-overview.js';
+import { setCongresoActive, showTickerNews, showTickerSchedule, updateOverview } from './wahlabend-overview.js';
 import { refreshSelectedMunicipality } from './wahlabend-extras.js';
 import { setupProvinceMap } from './wahlabend-provinzen.js';
 
@@ -43,6 +43,7 @@ function showResults(name) {
   seatComparison.hidden = name !== 'congreso';
   currentView = name;
   provinceMap.setActive(name === 'karte');
+  setCongresoActive(name === 'congreso');
 }
 
 function openSeatComparison() {

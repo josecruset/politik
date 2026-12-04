@@ -1,5 +1,7 @@
 import { language, locale, msg, t } from './language.js';
 import { renderElectionExtras } from './wahlabend-extras.js';
+import { bindElectionBasis, usesElectorate } from './election-basis.js';
+import { nonVoterParty, shareOfElectorate, sharesWithNonVoters } from './election-shares.js';
 
 const $ = id => document.getElementById(id);
 const madrid = 'Europe/Madrid';
@@ -18,6 +20,7 @@ const svgNS = 'http://www.w3.org/2000/svg';
 const majority = 176;
 const selectedParties = new Set();
 let history = [], overviewSignature, selectionMade = false;
+let lastOverview, congresoActive = true;
 
 function updateVisit(field, timestamp) {
   if (!timestamp || timestamp <= (visit[field] || '')) return;
@@ -79,12 +82,19 @@ function tableRow(label, columns) {
 }
 
 function showPollComparison(polls, result) {
+  const electorate = usesElectorate() ? result?.electorate : null;
+  $('poll-election-control').hidden = !result?.electorate;
+  $('poll-difference-heading').hidden = Boolean(electorate);
+  $('poll-valid-note').hidden = Boolean(electorate);
+  $('poll-electorate-note').hidden = !electorate;
   const status = result ? result.status === 'final' ? t('Amtliches Endergebnis.') : t('Vorläufige Stimmenanteile. Die Abweichung kann sich während der Auszählung ändern.') : t('Das Ergebnis wird ergänzt, sobald geprüfte Wahldaten vorliegen.');
   $('poll-comparison-status').textContent = msg`${polls.pollster}, Feldende ${dateLabel.format(voteTime(polls.date))} · 7-Tage-Durchschnitt bis ${dateLabel.format(voteTime(polls.averageDate))} ${status}`;
   if (result) $('poll-comparison-status').textContent += msg` Stand ${dateLabel.format(voteTime(result.time))}, ${timeLabel.format(voteTime(result.time))} Uhr · ${percent(result.counted)} ausgezählt. ${t(result.sourceNote || '')}`;
   const rows = polls.rows.map(row => tableRow(row.party, [
-    percent(row.poll), percent(row.average), percent(row.result), row.difference === null ? '—' : msg`${signed.format(row.difference)} Pp.`,
+    percent(row.poll), percent(row.average), percent(electorate ? shareOfElectorate(row.result, electorate) : row.result),
+    ...(electorate ? [] : [row.difference === null ? '—' : msg`${signed.format(row.difference)} Pp.`]),
   ]));
+  if (electorate) rows.unshift(tableRow(t(nonVoterParty.label), ['—', '—', percent(electorate.nonVoterShare * 100)]));
   $('poll-comparison-rows').replaceChildren(...rows);
   $('poll-comparison-table').hidden = !rows.length;
   const source = $('poll-comparison-source');
@@ -93,6 +103,39 @@ function showPollComparison(polls, result) {
   $('poll-result-sources').hidden = !result;
   $('poll-comparison-sources').hidden = !polls.pollSource && !result;
 }
+
+function showCongresoVotes() {
+  const result = lastOverview?.result;
+  const available = congresoActive && Boolean(result?.electorate && result.partyResults?.length);
+  const showElectorate = available && usesElectorate();
+  $('congreso-election-control').hidden = !available;
+  $('congreso-electorate').hidden = !showElectorate;
+  if (congresoActive) {
+    $('results-frame').hidden = showElectorate;
+    $('results-direct').textContent = showElectorate ? t('Standardansicht öffnen') : t('Diese Ansicht öffnen');
+  }
+  if (!showElectorate) return;
+  $('congreso-electorate-note').textContent = result.electorate.partial
+    ? t('Bezugsgröße sind die ausgewerteten Wahlbezirke.')
+    : t('Anteile an allen Wahlberechtigten');
+  const rows = sharesWithNonVoters(result.partyResults, result.electorate, t(nonVoterParty.label));
+  $('congreso-electorate-rows').replaceChildren(...rows.map(party => tableRow(party.label, [
+    percent(party.pct), party.seats == null ? '—' : number.format(party.seats),
+  ])));
+}
+
+export function setCongresoActive(active) {
+  congresoActive = active;
+  showCongresoVotes();
+}
+
+function renderVotes() {
+  showCongresoVotes();
+  if (lastOverview) showPollComparison(lastOverview.polls, lastOverview.result);
+}
+
+bindElectionBasis($('congreso-election-basis'), renderVotes);
+bindElectionBasis($('poll-election-basis'));
 
 function svgElement(tag, attributes, text) {
   const element = document.createElementNS(svgNS, tag);
@@ -189,8 +232,9 @@ export async function updateOverview() {
     const data = await response.json();
     const signature = JSON.stringify(data);
     if (signature === overviewSignature) return;
+    lastOverview = data;
     showTickerResult(data.result);
-    showPollComparison(data.polls, data.result);
+    renderVotes();
     showHistory(data.history);
     renderElectionExtras(data);
     overviewSignature = signature;

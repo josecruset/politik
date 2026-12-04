@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { createElectionResults, electionPollComparison, parseNationalResults, recordElectionResult } from '../src/election-results.js';
+import { sharesWithNonVoters } from '../public/election-shares.js';
 
 const time = '2026-11-29T20:01:00.000Z';
 const officialUrl = 'https://resultados.29neleccionesgenerales.es/';
@@ -21,6 +22,24 @@ const feed = {
     ] },
   ],
 };
+
+test('electorate shares separate invalid ballots from non-voters and use counted districts', () => {
+  const national = {
+    ...feed,
+    circunscripciones: Array.from({ length: 52 }, (_, i) => ({
+      nombre: String(i), censo: 200, censoEscrutado: 100, votantes: 80, nulos: 5, blancos: 5,
+      candidaturas: [{ id: 'pp', siglas: 'PP', votos: 70 }],
+    })),
+  };
+  const result = parseNationalResults(national, Date.parse(time));
+  assert.deepEqual(result.electorate, { validShare: .75, nonVoterShare: .2, partial: true });
+  assert.equal(result.leaders[0].pct, 93.33);
+  assert.deepEqual(sharesWithNonVoters(result.partyResults, result.electorate), [
+    { label: 'PP', pct: 70, seats: null }, { label: 'Nichtwähler', pct: 20 },
+  ]);
+  national.circunscripciones[0].votantes += 1;
+  assert.equal(parseNationalResults(national, Date.parse(time)).electorate, undefined);
+});
 
 test('national results add matching provincial rows and use valid votes including blanks', () => {
   const result = parseNationalResults(feed, Date.parse(time));

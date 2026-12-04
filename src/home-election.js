@@ -1,4 +1,5 @@
 import { SPAIN_2026_RESULTS_URL } from './spain.js';
+import { sharesWithNonVoters } from '../public/election-shares.js';
 
 export const HOME_ELECTION_SWITCH = Date.parse('2026-11-30T08:00:00+01:00');
 
@@ -27,7 +28,7 @@ export function homeElectionCard(feed, provider, language = 'de') {
   const stamp = result ? `${es ? 'Actualizado: ' : 'Stand: '}${madridTime.format(new Date(result.time))}${es ? ' (hora peninsular)' : ' Uhr (Madrid)'}` : '';
   const counted = Number.isFinite(result?.counted) ? ` · ${number.format(result.counted)} % ${es ? 'escrutado' : 'ausgezählt'}` : '';
   const leaders = result?.leaders ?? result?.seats?.slice(0, 5) ?? [];
-  const rows = leaders.map(({ label, pct, seats }) => {
+  const rows = parties => parties.map(({ label, pct, seats }) => {
     const share = Number.isFinite(pct) ? `${number.format(pct)} %` : '';
     const mandates = Number.isInteger(seats) ? `${number.format(seats)} ${es ? seats === 1 ? 'escaño' : 'escaños' : 'Sitze'}` : '';
     const figures = [share, mandates].filter(Boolean).join(' · ');
@@ -50,7 +51,14 @@ export function homeElectionCard(feed, provider, language = 'de') {
         <span class="home-election-arrow" aria-hidden="true">→</span>
       </a>
     </div>
-    ${rows ? `<dl class="home-election-parties" aria-label="Führende Listen">${rows}</dl>` : ''}
+    ${result?.electorate ? `<label class="election-basis">Wahlergebnisse bezogen auf
+      <select id="home-election-basis"><option value="valid">Gültige Stimmen</option><option value="electorate">Alle Wahlberechtigten</option></select>
+    </label>` : ''}
+    ${leaders.length ? `<dl class="home-election-parties" data-home-votes="valid" aria-label="Führende Listen">${rows(leaders)}</dl>` : ''}
+    ${result?.electorate ? `<div data-home-votes="electorate" hidden>
+      <dl class="home-election-parties" aria-label="Anteile an allen Wahlberechtigten">${rows(sharesWithNonVoters(leaders, result.electorate, es ? 'Abstención' : 'Nichtwähler'))}</dl>
+      ${result.electorate.partial ? '<p class="home-election-note">Bezugsgröße sind die ausgewerteten Wahlbezirke.</p>' : ''}
+    </div>` : ''}
     <div class="home-election-links">
       <a href="${escapeHtml(source)}">Amtliche Quelle</a>
     </div>

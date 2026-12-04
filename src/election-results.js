@@ -2,6 +2,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { DAY, rollingAverage } from './data.js';
 import { CAMPAIGN_URL, campaignKeys, campaignParties, campaignSnapshot, selectCampaignPolls } from './spain-campaign.js';
 import { closestSeat } from './election-extras.js';
+import { electionElectorate } from './election-electorate.js';
 import { SPAIN_2026_ELECTION_DATE, SPAIN_2026_RESULTS_START, spainResultPartyId } from './spain.js';
 
 const publicFeed = 'https://datos.29nresponde.es/resultados-29n.json';
@@ -36,6 +37,7 @@ export function parseNationalResults(data, now = Date.now()) {
 
   const districts = new Set(), parties = new Map(), votesByPollParty = new Map(), margins = [];
   let validVotes = 0, reportedSeats = 0, seatsAvailable = true;
+  let eligible = 0, voted = 0, electorateAvailable = true, partial = false;
   for (const district of data.circunscripciones) {
     const name = district?.nombre?.trim?.();
     if (!name || districts.has(name) || !count(district.blancos) || !Array.isArray(district.candidaturas)) return null;
@@ -63,19 +65,30 @@ export function parseNationalResults(data, now = Date.now()) {
       const margin = closestSeat(district);
       if (margin) margins.push(margin);
     }
+    const countedCensus = district.censoEscrutado ?? (district.escrutado === 100 ? district.censo : null);
+    if (count(countedCensus) && count(district.censo) && countedCensus <= district.censo &&
+        count(district.votantes) && count(district.nulos) && district.votantes <= countedCensus &&
+        district.votantes === districtVotes + district.blancos + district.nulos) {
+      eligible += countedCensus;
+      voted += district.votantes;
+      partial ||= countedCensus < district.censo;
+    } else electorateAvailable = false;
     validVotes += districtVotes;
     reportedSeats += districtSeats;
   }
   if (!validVotes || !Number.isSafeInteger(validVotes) || ![...parties.values()].some(party => party.votes > 0) || reportedSeats > 350) return null;
   const voteShares = Object.fromEntries([...votesByPollParty].map(([id, votes]) => [id, tidy(votes / validVotes * 100)]));
   const publishedSeats = seatsAvailable && reportedSeats > 0;
+  const electorate = electorateAvailable && districts.size === 52 ? electionElectorate(eligible, voted, validVotes) : null;
+  const partyResults = [...parties.values()].filter(party => party.votes > 0).sort((a, b) => b.votes - a.votes)
+    .map(party => ({ label: party.label, pct: party.votes / validVotes * 100, seats: publishedSeats ? party.seats : null }));
   return {
     time: new Date(time).toISOString(), status: data.tipo === 'oficial' && source.hostname !== 'generales29n.com' ? 'final' : 'provisional', counted: percent(data.escrutado),
     sourceUrl: source.href, voteShares,
     sourceKind: source.hostname === 'generales29n.com' ? 'intermediary' : 'official',
     sourceNote: source.hostname === 'generales29n.com' ? 'Vorläufiger Anbieterstand: Innenministerium laut Elecciones 29N; Originalportal beim Quellenabgleich nicht abrufbar (HTTP 403).' : null,
-    leaders: [...parties.values()].filter(party => party.votes > 0).sort((a, b) => b.votes - a.votes)
-      .slice(0, 5).map(party => ({ label: party.label, pct: tidy(party.votes / validVotes * 100), seats: publishedSeats ? party.seats : null })),
+    leaders: partyResults.slice(0, 5).map(party => ({ ...party, pct: tidy(party.pct) })),
+    partyResults, ...(electorate ? { electorate: { ...electorate, partial } } : {}),
     closeSeats: margins.sort((a, b) => a.extraVotes - b.extraVotes || a.district.localeCompare(b.district)).slice(0, 5),
     seats: publishedSeats ? [...parties.values()].filter(party => party.seats).map(({ id, label, seats }) => ({ id, label, seats })).sort((a, b) => b.seats - a.seats || a.id.localeCompare(b.id)) : [],
     unseated: publishedSeats && reportedSeats === 350 ? [...parties.values()].filter(party => !party.seats && party.votes).map(({ id, label }) => ({ id, label })) : [],
@@ -131,7 +144,7 @@ export async function createElectionResults(cacheDir, fetchSource = fetch, now =
   function refresh() {
     const time = now();
     const interval = time < SPAIN_2026_RESULTS_START + DAY ? 30_000 : 15 * 60_000;
-    if (pending || time < SPAIN_2026_RESULTS_START || state.current?.status === 'final' || time - lastAttempt < interval) return pending;
+    if (pending || time < SPAIN_2026_RESULTS_START || state.current?.status === 'final' && state.current.electorate || time - lastAttempt < interval) return pending;
     lastAttempt = time;
     pending = (async () => {
       const response = await fetchSource(publicFeed, { signal: AbortSignal.timeout(8_000), redirect: 'error', headers: { Accept: 'application/json' } });

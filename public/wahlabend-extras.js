@@ -1,4 +1,6 @@
 import { language, locale, localizedPath, t } from './language.js';
+import { bindElectionBasis, usesElectorate } from './election-basis.js';
+import { nonVoterParty, sharesWithNonVoters } from './election-shares.js';
 const $ = id => document.getElementById(id);
 const madrid = 'Europe/Madrid';
 const clock = new Intl.DateTimeFormat(locale, { timeZone: madrid, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -103,13 +105,16 @@ function shareCard() {
   if (selected) url.searchParams.set('gemeinde', selected);
   url.hash = 'ergebnis-teilen';
   if (result) {
+    const electorate = selected && usesElectorate() ? result.electorate : null;
     const leaders = selected
-      ? result.leaders.map(party => party.label + ' ' + pct(party.pct))
+      ? sharesWithNonVoters(result.leaders, electorate, t(nonVoterParty.label)).map(party => party.label + ' ' + pct(party.pct))
       : result.seats.slice(0, 3).map(party => party.label + ' ' + party.seats + t(' Sitze'));
     const votes = selected || leaders.length ? leaders.join(' · ') : t('Sitzzahlen noch nicht vollständig ausgewiesen');
     const counted = result.counted == null ? '' : pct(result.counted) + t(' ausgezählt · ');
     const phase = result.status === 'final' ? t('Amtliches Endergebnis') : t('Vorläufig');
-    return { label, summary: counted + votes + ' · ' + phase, time: displayTime(result.time), source: result.sourceUrl, url };
+    const basis = electorate ? ' · ' + t(electorate.partial
+      ? 'Bezugsgröße sind die ausgewerteten Wahlbezirke.' : 'Anteile an allen Wahlberechtigten') : '';
+    return { label, summary: counted + votes + ' · ' + phase + basis, time: displayTime(result.time), source: result.sourceUrl, url };
   }
   if (last) {
     const difference = last.difference == null ? '' : ' (' + signed.format(last.difference) + t(' Pp. gegenüber 2023)');
@@ -123,6 +128,7 @@ function shareCard() {
 
 function renderShare() {
   const card = shareCard();
+  $('share-election-control').hidden = !selected || !selectedData()?.result?.electorate;
   $('share-name').textContent = card.label;
   $('share-summary').textContent = card.summary;
   $('share-time').textContent = card.time;
@@ -130,6 +136,8 @@ function renderShare() {
   $('share-source').href = card.source;
   $('share-source').textContent = card.time ? t('Quelle öffnen') : t('Ergebnisansicht öffnen');
 }
+
+bindElectionBasis($('share-election-basis'), renderShare);
 
 function renderSelected() {
   updateTurnout(selectedData()?.turnout);

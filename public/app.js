@@ -2,6 +2,8 @@ import { language, locale, localizedPath, msg, t, updateLanguageSwitch } from '.
 import { axisMaximum } from './chart-scale.js';
 import { loadContext, clearContext, drawEventTrack } from './context-ui.js';
 import { showMarkets } from './markets-ui.js';
+import { bindElectionBasis, usesElectorate } from './election-basis.js';
+import { nonVoterParty, shareOfElectorate } from './election-shares.js';
 
 const $ = id => document.getElementById(id);
 const DAY = 86400000;
@@ -16,6 +18,7 @@ const countryRegions = new Map([['de', [{ id: 'bundestag', label: t('Bundestagsw
 const lastRegions = new Map(), views = new Map();
 const selectionKey = () => `${selectedCountry}:${selectedRegion}`;
 const scroll = $('chart-scroll'), chart = $('chart');
+const electionBasis = $('chart-election-basis');
 let curves = [], markers = [], dots = [], ticks = [], curveLayer;
 let scaleTimer, scaleAnimation, targetYmax, refreshTimer;
 
@@ -61,8 +64,44 @@ function toggle(series, approval = false, compact = false) {
 const x = date => (new Date(date).getTime() - start) / DAY * scale;
 const y = value => 14 + (ymax - value) / ymax * (height - 55);
 
+function electionSeries(election) {
+  const parties = data.parties.filter(party => active.has(party.id));
+  const rows = parties.flatMap(party => Number.isFinite(election.values[party.id])
+    ? [{ party, value: election.values[party.id] }] : []);
+  if (!usesElectorate() || electionBasis.disabled) return rows;
+  const { electorate } = election;
+  if (!electorate) return [];
+  return [
+    { party: { ...nonVoterParty, label: t(nonVoterParty.label) }, value: electorate.nonVoterShare * 100 },
+    ...rows.map(({ party, value }) => ({ party, value: shareOfElectorate(value, electorate) })),
+  ];
+}
+
+function renderElectionBasis() {
+  const elections = data?.elections ?? [];
+  const available = Boolean(data?.electionBasisAvailable);
+  $('chart-election-control').hidden = !available && !elections.length;
+  electionBasis.disabled = !available;
+  electionBasis.value = available && usesElectorate() ? 'electorate' : 'valid';
+  const missing = elections.some(election => !election.electorate);
+  const showNonVoters = usesElectorate() && elections.some(election => election.electorate);
+  $('chart-election-note').hidden = available ? !usesElectorate() : !missing;
+  $('chart-election-method').textContent = [
+    showNonVoters && t('Wahlpunkte zeigen Anteile an allen Wahlberechtigten.'),
+    available && !elections.length && t('Wähle einen Zeitraum mit Wahltermin, um Wahlergebnisse zu sehen.'),
+    missing && t('Für einzelne Wahlen fehlen Angaben zur Wahlbeteiligung.'),
+  ].filter(Boolean).join(' ');
+  $('chart-non-voters').hidden = !showNonVoters;
+}
+
+$('chart-non-voters').append(swatch(nonVoterParty.color), document.createTextNode(t(nonVoterParty.label)));
+bindElectionBasis(electionBasis, () => {
+  if (data) render(start + scroll.scrollLeft / scale * DAY);
+});
+
 function render(firstDate = null, latest = false, animate = false) {
   if (!data) return;
+  renderElectionBasis();
   height = window.innerWidth <= 600 ? 302 : 340;
   start = Date.parse(data.window.from);
   end = Math.min(Date.parse(data.window.to), Date.parse(data.window.lastDate));
@@ -120,9 +159,7 @@ function render(firstDate = null, latest = false, animate = false) {
     curveLayer.append(element('path', { d: path, fill: 'none', stroke: series.color, 'stroke-width': 1.8, 'stroke-dasharray': '5 4', 'data-line': series.id, 'vector-effect': 'non-scaling-stroke' }));
   }
   for (const election of data.elections || []) {
-    for (const party of data.parties.filter(p => active.has(p.id))) {
-      const value = election.values[party.id];
-      if (value === null || value === undefined) continue;
+    for (const { party, value } of electionSeries(election)) {
       const dot = element('circle', { cx: x(election.date), cy: y(value), r: 5.5, fill: party.color, stroke: 'var(--surface)', 'stroke-width': 2, tabindex: 0, 'data-election': election.date, 'data-party': party.id, 'aria-label': msg`${t(election.label || 'Bundestagswahl')} ${dateLabel(election.date)}, ${party.label}: ${number(value, 2)} Prozent` });
       dot.append(element('title', {}, t(election.label || 'Bundestagswahl')));
       dot.addEventListener('focus', () => showElection(election, x(election.date) - scroll.scrollLeft));
@@ -286,9 +323,13 @@ function tooltipRow(container, series, value, detail, precision = 1, count) {
 }
 function showElection(election, position) {
   const tooltip = tooltipTitle(`${t(election.label || 'Bundestagswahl')} · ${dateLabel(election.date)}`, position);
-  for (const p of data.parties.filter(p => active.has(p.id))) {
-    const value = election.values[p.id];
-    if (value !== null && value !== undefined) tooltipRow(tooltip, p, value, election.candidacies?.[p.id] ? msg`Kandidaturen: ${election.candidacies[p.id]}` : null, 2);
+  for (const { party, value } of electionSeries(election)) {
+    tooltipRow(tooltip, party, value, election.candidacies?.[party.id] ? msg`Kandidaturen: ${election.candidacies[party.id]}` : null, 2);
+  }
+  if (usesElectorate() && election.electorate?.partial) {
+    const note = document.createElement('small');
+    note.textContent = t('Bezugsgröße sind die ausgewerteten Wahlbezirke.');
+    tooltip.append(note);
   }
 }
 function inspect(event) {
@@ -429,6 +470,7 @@ function updateCountryText() {
 function switchView() {
   clearContext();
   loadController?.abort(); data = null; active.clear();
+  renderElectionBasis();
   clearTimeout(scaleTimer); cancelAnimationFrame(scaleAnimation); curveLayer = null;
   chart.replaceChildren(); $('y-axis').replaceChildren(); $('legend').replaceChildren(); $('approval-legend').replaceChildren();
   $('other-parties').hidden = true; $('other-parties-legend').replaceChildren(); $('other-parties').open = false;
@@ -516,7 +558,19 @@ setInterval(() => { if (!document.hidden && data) void load(false); }, 15 * 60 *
 const homeElection = $('home-election');
 if (homeElection) {
   const switchAt = Date.now() + Number(homeElection.dataset.switchDelay);
-  let timer, pending = false;
+  let timer, currentMarkup, unbindBasis, pending = false;
+
+  function bindHomeElection() {
+    unbindBasis?.();
+    const select = $('home-election-basis');
+    if (!select) return;
+    const renderRows = () => {
+      homeElection.querySelector('[data-home-votes="valid"]').hidden = usesElectorate();
+      homeElection.querySelector('[data-home-votes="electorate"]').hidden = !usesElectorate();
+    };
+    unbindBasis = bindElectionBasis(select, renderRows);
+    renderRows();
+  }
 
   async function refreshHomeElection() {
     clearTimeout(timer);
@@ -531,8 +585,14 @@ if (homeElection) {
       const response = await fetch(localizedPath('/wahlabend-kasten'), { signal: AbortSignal.timeout(10_000) });
       if (response.status === 200) {
         const markup = await response.text();
-        const card = new DOMParser().parseFromString(markup, 'text/html').querySelector('.home-election-card');
-        if (card && !homeElection.firstElementChild?.isEqualNode(card)) homeElection.replaceChildren(card);
+        if (markup !== currentMarkup) {
+          const card = new DOMParser().parseFromString(markup, 'text/html').querySelector('.home-election-card');
+          if (card) {
+            homeElection.replaceChildren(card);
+            currentMarkup = markup;
+            bindHomeElection();
+          }
+        }
       }
     } catch {
       // Keep the last visible result and retry while the page is open.
@@ -543,5 +603,6 @@ if (homeElection) {
   }
 
   document.addEventListener('visibilitychange', refreshHomeElection);
+  bindHomeElection();
   void refreshHomeElection();
 }

@@ -20,6 +20,7 @@ import { createTurnoutUpdates, explainSeats, municipalityCodes } from './electio
 import { createElectionProvider, electionProviderKey } from './election-provider.js';
 import { createElectionXFeed } from './election-x.js';
 import { homeElectionCard, renderHomeElection, HOME_ELECTION_SWITCH } from './home-election.js';
+import { officialElectorate } from './election-electorate.js';
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
 const cacheDir = process.env.DATA_DIR || fileURLToPath(new URL('../data/', import.meta.url));
@@ -117,6 +118,7 @@ async function refreshTurnout() {
   }
 }
 const files = { ...pollingBannerFiles, ...socialPreviewFiles, '/language.js': ['language.js', 'text/javascript'], '/messages-es.js': ['messages-es.js', 'text/javascript'], '/wahlabend-social-20261129.png': ['wahlabend-social-20261129.png', 'image/png'], '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend-provinzen.js': ['wahlabend-provinzen.js', 'text/javascript'], '/wahlabend-provinzen.json': ['wahlabend-provinzen.json', 'application/json'], '/wahlabend-overview.js': ['wahlabend-overview.js', 'text/javascript'], '/wahlabend-extras.js': ['wahlabend-extras.js', 'text/javascript'], '/wahlabend-streams.js': ['wahlabend-streams.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'] };
+for (const name of ['election-basis.js', 'election-shares.js']) files['/' + name] = [name, 'text/javascript'];
 const discoveryPaths = new Set(['/robots.txt', '/sitemap.xml', '/llms.txt']);
 const sitemapPaths = Object.keys(files).filter(path => files[path][1] === 'text/html' && (path === '/' || !path.endsWith('/')));
 const llmsFiles = Object.fromEntries(await Promise.all(
@@ -236,16 +238,32 @@ const server = createServer(async (request, response) => {
       }
       const feed = feedStatus(region, entry);
       const { barcelonaPolls, campaignPolls, ...publicData } = entry.data;
+      publicData.elections = (publicData.elections ?? []).map(election => {
+        const electorate = election.electorate ?? officialElectorate(region.id, election.date);
+        return electorate ? { ...election, electorate } : election;
+      });
       if (region.id === 'congreso') {
         publicData.currentElection = { date: SPAIN_2026_ELECTION_DATE, sourceUrl: SPAIN_2026_RESULTS_URL };
         if (Date.now() >= SPAIN_2026_RESULTS_START) {
+          let result;
           try {
-            const result = parseSpain2026Result(JSON.parse(await readFile(`${cacheDir}/congreso-2026-results.json`, 'utf8')));
+            result = parseSpain2026Result(JSON.parse(await readFile(`${cacheDir}/congreso-2026-results.json`, 'utf8')));
+          } catch (error) { if (error.code !== 'ENOENT') console.error(error.message); }
+          const live = electionResults.read().result;
+          if (live?.electorate && !result) {
+            result = {
+              date: SPAIN_2026_ELECTION_DATE,
+              label: `Parlamentswahl (Congreso) · ${live.status === 'final' ? 'Endergebnis' : 'Vorläufiges Ergebnis'}`,
+              values: live.voteShares, electorate: live.electorate, sourceUrl: live.sourceUrl, resultStatus: live.status,
+            };
+          }
+          if (result) {
             publicData.elections = [...publicData.elections.filter(e => e.date !== result.date), result];
             publicData.currentElection = { ...publicData.currentElection, status: result.resultStatus };
-          } catch (error) { if (error.code !== 'ENOENT') console.error(error.message); }
+          }
         }
       }
+      publicData.electionBasisAvailable = publicData.elections.some(election => election.electorate);
       const payload = months === null ? { ...publicData, ...(barcelonaPolls ? { barcelonaPolls } : {}) } : pollWindow(publicData, Number(months), from);
       return response.end(JSON.stringify({ ...payload, feed, country: { id: country.id, label: country.label, context: country.context !== false }, countries: COUNTRIES.map(({ id, label }) => ({ id, label })), region: { id: region.id, label: region.label }, regions: country.regions.map(({ id, label }) => ({ id, label })), stale: Boolean(entry.lastError) || Date.now() - new Date(entry.data.fetchedAt).getTime() > ttl }));
     }
