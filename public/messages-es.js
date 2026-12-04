@@ -229,7 +229,7 @@ export const messages = {
   "Seit dem ersten Stand": "Desde el primer avance",
   "Unverändert": "Sin cambios",
   "{0} gespeicherte Sitzstände im Congreso.": "{0} avances guardados del reparto de escaños en el Congreso.",
-  "Der erste Sitzstand liegt vor. Die Grafik erscheint mit dem nächsten Stand.": "Ya está disponible el primer avance. El gráfico se mostrará cuando se publique el siguiente.",
+  "Ein Sitzstand ist gespeichert. Die Verlaufslinie erscheint ab zwei Ständen.": "Hay un avance guardado. La línea de evolución se muestra a partir de dos avances.",
   "Der Verlauf beginnt mit den ersten veröffentlichten Sitzzahlen.": "El historial comienza con las primeras cifras de escaños publicadas.",
   "1 Gemeinde": "1 municipio",
   "{0} Gemeinden": "{0} municipios",

@@ -222,23 +222,35 @@ function svgElement(tag, attributes, text) {
 }
 
 function drawHistory(points) {
-  const first = Date.parse(points[0].time), last = Date.parse(points.at(-1).time);
-  const x = stamp => 42 + (Date.parse(stamp) - first) / (last - first) * 550;
+  const first = new Date(points[0].time), last = new Date(points.at(-1).time);
+  const hasTimeline = last > first;
+  const x = stamp => hasTimeline ? 42 + (Date.parse(stamp) - first.getTime()) / (last - first) * 550 : 317;
   const topSeats = Math.max(200, Math.ceil(Math.max(...points.map(point => point.total)) / 50) * 50);
   const y = seats => 203 - seats / topSeats * 172;
+  const lastPoint = points.at(-1);
+  const lastX = x(lastPoint.time);
+  const lastY = y(lastPoint.total);
   const chart = $('history-chart');
   const grid = [0, Math.round(topSeats / 2), topSeats].flatMap(seats => [
     svgElement('line', { x1: 42, x2: 592, y1: y(seats), y2: y(seats), class: 'history-grid-line' }),
     svgElement('text', { x: 35, y: y(seats) + 4, 'text-anchor': 'end' }, String(seats)),
   ]);
-  const path = points.slice(1).reduce((commands, point) => `${commands} H${x(point.time).toFixed(2)} V${y(point.total).toFixed(2)}`, `M${x(points[0].time)} ${y(points[0].total).toFixed(2)}`);
+  const series = hasTimeline ? [svgElement('path', {
+    d: points.slice(1).reduce((commands, point) => `${commands} H${x(point.time).toFixed(2)} V${y(point.total).toFixed(2)}`, `M${x(points[0].time)} ${y(points[0].total).toFixed(2)}`),
+    class: 'history-series',
+  })] : [svgElement('text', { x: lastX, y: lastY - 12, 'text-anchor': 'middle' }, msg`${lastPoint.total} Sitze`)];
+  const sameDay = dateLabel.format(first) === dateLabel.format(last);
+  const stampLabel = stamp => sameDay && hasTimeline ? timeLabel.format(stamp) : `${dateLabel.format(stamp)} · ${timeLabel.format(stamp)}`;
+  const timeTicks = hasTimeline
+    ? [svgElement('text', { x: 42, y: 228 }, stampLabel(first)),
+      svgElement('text', { x: 592, y: 228, 'text-anchor': 'end' }, stampLabel(last))]
+    : [svgElement('text', { x: lastX, y: 228, 'text-anchor': 'middle' }, stampLabel(last))];
   chart.replaceChildren(...grid,
     svgElement('line', { x1: 42, x2: 592, y1: y(majority), y2: y(majority), class: 'history-majority-line' }),
     svgElement('text', { x: 588, y: y(majority) - 7, 'text-anchor': 'end' }, msg`${majority} · Mehrheit`),
-    svgElement('path', { d: path, class: 'history-series' }),
-    svgElement('circle', { cx: x(points.at(-1).time), cy: y(points.at(-1).total), r: 4, class: 'history-marker' }),
-    svgElement('text', { x: 42, y: 228 }, timeLabel.format(new Date(first))),
-    svgElement('text', { x: 592, y: 228, 'text-anchor': 'end' }, timeLabel.format(new Date(last))),
+    ...series,
+    svgElement('circle', { cx: lastX, cy: lastY, r: hasTimeline ? 4 : 6, class: 'history-marker' }),
+    ...timeTicks,
   );
 }
 
@@ -253,8 +265,9 @@ function renderHistorySeries() {
     const detail = last.total >= majority ? t('absolute Mehrheit erreicht') : msg`noch ${majority - last.total} bis zur absoluten Mehrheit`;
     status.textContent = msg`${last.total} Sitze · ${detail} · Stand ${timeLabel.format(voteTime(last.time))} Uhr`;
   } else status.textContent = t('Wähle eine oder mehrere Parteien aus.');
-  $('history-figure').hidden = !show || points.length < 2;
+  $('history-figure').hidden = !show;
   $('history-table-wrap').hidden = !show || points.length < 2;
+  if (show) drawHistory(points);
   if (!show || points.length < 2) return;
   const changes = points.slice(1).flatMap((point, i) => {
     const before = points[i].total;
@@ -265,14 +278,13 @@ function renderHistorySeries() {
     return [tableRow(`${dateLabel.format(stamp)}, ${secondsLabel.format(stamp)}`, [String(point.total), signed.format(difference) + crossing])];
   });
   $('history-rows').replaceChildren(...(changes.length ? changes.slice(-8).reverse() : [tableRow(t('Seit dem ersten Stand'), [String(last.total), t('Unverändert')])]));
-  drawHistory(points);
 }
 
 function showHistory(points) {
   history = points;
   const last = points.at(-1);
   $('count-history-data').hidden = !last;
-  $('count-history-status').textContent = points.length > 1 ? msg`${points.length} gespeicherte Sitzstände im Congreso.` : last ? t('Der erste Sitzstand liegt vor. Die Grafik erscheint mit dem nächsten Stand.') : t('Der Verlauf beginnt mit den ersten veröffentlichten Sitzzahlen.');
+  $('count-history-status').textContent = points.length > 1 ? msg`${points.length} gespeicherte Sitzstände im Congreso.` : last ? t('Ein Sitzstand ist gespeichert. Die Verlaufslinie erscheint ab zwei Ständen.') : t('Der Verlauf beginnt mit den ersten veröffentlichten Sitzzahlen.');
   if (!last) return;
   if (!selectionMade) {
     selectedParties.add(last.seats[0].id);
