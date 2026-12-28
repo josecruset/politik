@@ -488,6 +488,9 @@ function updateCountryText() {
   $('page-title').textContent = usa ? t('USA: Umfragen und Prognosemärkte') : germany ? t('Umfragewerte Parteien und Regierung') : t('Umfragewerte Parteien');
   $('subtitle').textContent = usa ? t('Kongresswahl 2026 · Nationale Wahlabsichten und Polymarket zur Mehrheit in beiden Kammern.') : germany ? t('Parteien und Zufriedenheit im gleitenden 7-Tage-Durchschnitt.') : selectedRegion === 'barcelona' ? t('Direkte Wahlabsicht aller Befragten mit Wahlrecht im städtischen Barometer.') : t('Spanien · Parteien im gleitenden 7-Tage-Durchschnitt.');
   document.title = `${$('page-title').textContent} · ${usa ? t('USA') : germany ? t('Deutschland') : t('Spanien')}`;
+  for (const section of document.querySelectorAll('[data-us-only]')) section.hidden = !usa;
+  const localBanner = document.querySelector('.polling-banner:not([data-us-only])');
+  if (localBanner) localBanner.hidden = usa;
   showMarkets(selectedCountry);
 }
 function switchView() {

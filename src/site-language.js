@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { usBanner, usRanking } from './us-programs.js';
 import { renderPollingBanner } from './polling-banner.js';
 import { socialPreview } from './social-preview.js';
 
@@ -55,6 +56,8 @@ export function localizePage(html, language, url, onLanguageHost = false) {
     .replace('<!-- SOCIAL_PREVIEW -->', () => socialPreview(language, path, languageOrigins[language])
       .map(([attribute, key, value]) => `<meta ${attribute}="${key}" content="${escapeText(value)}">`).join('\n  '))
     .replace('<!-- LANGUAGE_SWITCH -->', () => link)
+    .replace('<!-- US_BANNER -->', () => usBanner(language))
+    .replace('<!-- US_RANKING -->', () => usRanking(language))
     .replace('<!-- POLLING_BANNER -->', () => renderPollingBanner(language, onLanguageHost));
 }
 

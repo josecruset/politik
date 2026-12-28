@@ -136,7 +136,7 @@ function discoveryDocument(path, language) {
   };
   if (path === '/sitemap.xml') return {
     type: 'application/xml',
-    body: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPaths.concat(programPaths[language]).map(page => `  <url><loc>${origin}${page}</loc></url>`).join('\n')}\n</urlset>\n`,
+    body: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPaths.concat(programPaths[language], language === 'de' ? programPaths.en : []).map(page => `  <url><loc>${origin}${page}</loc></url>`).join('\n')}\n</urlset>\n`,
   };
   return { type: 'text/plain', body: llmsFiles[language] };
 }

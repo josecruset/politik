@@ -1,9 +1,10 @@
 import { programs } from './content/programs.js';
 import { topics } from './context.js';
 
+import { usView } from './us-programs.js';
 import { spanishView } from './spanish-programs.js';
 
-export const programPaths = { de: ['/parteiprogramme', '/themenvergleich'], es: ['/programas', '/comparador'] };
+export const programPaths = { de: ['/parteiprogramme', '/themenvergleich'], es: ['/programas', '/comparador'], en: ['/us/platforms', '/us/issues'] };
 const parties = Object.entries(programs);
 const issues = topics.series.find(s => s.id === 'fgw').topics;
 const profile = id => '/parteiprogramme?partei=' + id;
@@ -78,7 +79,8 @@ function germanView(url) {
 }
 
 export function renderPrograms(url) {
-  const { lang, title, canonical, body } = programPaths.es.includes(url.pathname) ? spanishView(url) : germanView(url);
+  const { lang, title, canonical, body } = programPaths.en.includes(url.pathname) ? usView(url)
+    : programPaths.es.includes(url.pathname) ? spanishView(url) : germanView(url);
   return `<!doctype html>
 <html lang="${lang}"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

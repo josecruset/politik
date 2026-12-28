@@ -14,6 +14,7 @@
 <main>
   <header class="page-header"><a class="brand" href="/" aria-label="Politik Startseite"><span class="brand-icon" aria-hidden="true">▥</span> POLITIK<span class="brand-dot">.</span></a><div class="country-control"><span class="header-note">Umfragetrends</span><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dark Mode" aria-pressed="false"><span class="theme-moon" aria-hidden="true">☾</span><span class="theme-sun" aria-hidden="true">☀</span><span class="theme-label">Dark Mode</span></button><select id="country" aria-label="Land auswählen"><option value="de">Deutschland</option><option value="es">Spanien</option><option value="us">USA</option></select><!-- LANGUAGE_SWITCH --></div></header>
   <!-- POLLING_BANNER -->
+  <!-- US_BANNER -->
   <div id="home-election" data-switch-delay="HOME_ELECTION_DELAY">
   <!-- HOME_ELECTION_START -->
   <!-- Banner artwork: Wikimedia Commons, File:Flag_of_Spain.svg; File:PP_icono_2019.svg; File:Logo_literal_PSOE.svg; File:VOX_logo.svg; File:Logo_de_Podemos_(2022).svg; File:Junts_per_Catalunya_(2020).svg. Party marks remain the property of their respective owners. -->
@@ -38,7 +39,7 @@
   <!-- HOME_ELECTION_END -->
   </div>
   <section class="intro"><p class="eyebrow">DIE POLITISCHE STIMMUNG IM ZEITVERLAUF</p><h1 id="page-title">Umfragewerte Parteien und Regierung</h1><p id="subtitle" class="subtitle">Alle Institute. Ein Verlauf. Parteien und Zufriedenheit im gleitenden 7-Tage-Durchschnitt.</p></section>
-  <nav class="section-links" aria-label="Abschnitte"><a href="#umfragen">Umfragen</a><a href="#sitze" data-country-context>Sitze</a><a href="#themen" data-country-context>Themen</a><a href="#chronik" data-country-context>Chronik</a><a href="#markets" id="markets-link" hidden>US-Wahl 2026</a></nav>
+  <nav class="section-links" aria-label="Abschnitte"><a href="#umfragen">Umfragen</a><a href="#sitze" data-country-context>Sitze</a><a href="#themen" data-country-context>Themen</a><a href="#chronik" data-country-context>Chronik</a><a href="#us-topics" data-us-only hidden>Themen</a><a href="#markets" id="markets-link" hidden>US-Wahl 2026</a></nav>
   <section id="umfragen" class="dashboard" aria-label="Umfrageverlauf">
     <div class="chart-header"><div><select id="region" aria-label="Wahlgebiet auswählen" disabled><option value="bundestag">Bundestagswahl</option></select><p id="status" role="status">Umfragedaten werden geladen …</p></div></div>
     <p id="freshness" class="feed-status" role="status" hidden></p>
@@ -64,6 +65,7 @@
     <details id="other-parties" class="other-parties" hidden><summary>Weitere Parteien im Verlauf</summary><div id="other-parties-legend" class="timeline-legend" aria-label="Weitere Parteien ein- und ausblenden"></div></details>
     <div id="additional" class="additional"><div id="approval-legend" class="approval-legend"></div></div>
   </section>
+  <!-- US_RANKING -->
   <section id="markets" class="dashboard context-section" aria-labelledby="markets-title" hidden>
     <p class="eyebrow">PROGNOSEMÄRKTE · USA</p>
     <h2 id="markets-title">Polymarket: Wer gewinnt die Mehrheit?</h2>

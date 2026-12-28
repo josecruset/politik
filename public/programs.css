@@ -49,3 +49,15 @@
 .program-logos small { color: #233e38; font-size: 11px; line-height: 1.15; text-align: center; }
 .program-logos a { grid-template-columns: minmax(0, 1fr); }
 .program-logos small, .comparison nav a { overflow-wrap: anywhere; }
+
+.us-comparison { grid-template-columns: minmax(240px, 30%) minmax(0, 1fr); align-items: start; }
+.us-comparison nav a { display: flex; justify-content: space-between; gap: 8px; }
+.us-comparison nav b { color: var(--secondary); }
+.us-position { padding: 24px 0; border-top: 1px solid var(--border); }
+.us-position h3 a { display: inline-flex; align-items: center; gap: 12px; }
+.us-position .us-mark { font-size: 16px; }
+@media (max-width: 820px) {
+  .us-comparison { grid-template-columns: minmax(0,1fr); }
+  .us-comparison nav { display: flex; flex-wrap: nowrap; overflow-x: auto; padding: 5px 0 12px; }
+  .us-comparison nav a { flex: none; max-width: 260px; align-items: center; border: 1px solid var(--border); }
+}

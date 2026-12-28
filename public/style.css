@@ -268,3 +268,21 @@ html[lang=es] .polling-banner {
 .program-links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; }
 .program-links a { color: inherit; font-size: 14px; font-weight: 600; text-underline-offset: 4px; }
 .topic-ranking a { color: var(--link); text-underline-offset: 3px; }
+
+[data-us-only][hidden], .polling-banner[hidden] { display: none; }
+html[lang=es] .polling-banner.us-banner, .polling-banner.us-banner {
+  background: linear-gradient(115deg, #162e4a, #223855 64%, #552d3e);
+  --banner-accent: #ffd980;
+}
+.us-parties { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 24px 0; }
+.us-parties a, .programs .us-parties a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; color: #172f49; background: white; border: 1px solid #c9d4df; border-radius: 12px; padding: 22px 10px; text-decoration: none; font-weight: 700; }
+.us-parties a:hover, .us-parties a[aria-current] { outline: 3px solid var(--link); outline-offset: 3px; }
+.us-mark { display: inline-grid; place-items: center; width: 2em; height: 2em; border-radius: 50%; background: #185eac; color: white; font: bold 22px/1 system-ui; }
+.us-mark.republicans { background: #b62d3a; }
+.us-ranking { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 36px; padding: 0; list-style: none; }
+.us-ranking a { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 13px 0; color: var(--link); text-underline-offset: 3px; border-bottom: 1px solid var(--border); }
+.us-ranking strong { color: var(--text); white-space: nowrap; }
+@media(max-width: 720px) {
+  .us-ranking { grid-template-columns: minmax(0,1fr); }
+  .us-parties a, .programs .us-parties a { font-size: 14px; padding: 16px 6px; overflow-wrap: anywhere; }
+}
