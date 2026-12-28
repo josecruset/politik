@@ -160,7 +160,7 @@ test('social crawlers receive share metadata and a public full-size PNG without 
     assert.match(sitemap.headers['content-type'], /^application\/xml/);
     const locations = [...sitemap.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, location]) => location);
     assert.deepEqual(locations, [`https://${host}/`, `https://${host}/wahlabend`,
-      ...(language === 'de' ? [`https://${host}/parteiprogramme`, `https://${host}/themenvergleich`, `https://${host}/us/platforms`, `https://${host}/us/issues`] : [`https://${host}/programas`, `https://${host}/comparador`])]);
+      ...(language === 'de' ? [`https://${host}/parteiprogramme`, `https://${host}/themenvergleich`, `https://${host}/parteienkompass`, `https://${host}/us/platforms`, `https://${host}/us/issues`] : [`https://${host}/programas`, `https://${host}/comparador`])]);
     const llms = await requestAs(host, '/llms.txt');
     assert.equal(llms.status, 200);
     assert.match(llms.headers['content-type'], /^text\/plain/);
