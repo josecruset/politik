@@ -34,3 +34,17 @@
   #kompass .actions button { padding: 8px; }
   .programs .sections { gap: 6px 14px; }
 }
+
+#kompass details.background {
+  margin: 14px 0;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--page);
+  overflow-wrap: anywhere;
+}
+#kompass .background summary { padding: 11px 0; font-weight: 650; color: var(--text); }
+#kompass .background summary::marker { color: var(--accent); }
+#kompass .background p { margin: 0 0 10px; line-height: 1.6; }
+#kompass .background small { display: block; padding-bottom: 14px; }
+#kompass .background a { color: var(--text); }

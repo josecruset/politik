@@ -42,3 +42,15 @@ test('star and block multiply, profile uses all answered democracy questions reg
   assert.equal(profile(a,3).score,null);
   assert.equal(ranking(a,new Set(),1,democracy).find(r=>r.name==='AfD').score,100);
 });
+
+test('all theses have a sourced explanation including the three requested benchmarks', () => {
+  for (const q of questions) {
+    assert.ok(q.background.length > 80, q.text);
+    assert.equal(new URL(q.source).protocol, 'https:');
+  }
+  assert.equal(new Set(questions.map(q => q.background)).size, questions.length);
+  const info = term => questions.find(q => q.text.includes(term)).background;
+  assert.match(info('Mindestlohn'), /13,90.*14,60/);
+  assert.match(info('Mietpreisbremse'), /Ende 2029/);
+  assert.match(info('Stromsteuer'), /2,05 Cent.*0,1 Cent/);
+});

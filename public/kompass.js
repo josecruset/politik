@@ -37,11 +37,21 @@ function start() {
     </section>
     <p>Deine Antworten bleiben nur im Speicher dieses Tabs. Beim Neuladen gehen sie verloren.</p>${method}`);
 }
+function background(q) {
+  const host = new URL(q.source).hostname.replace(/^www\./, '');
+  return `<details class="background">
+    <summary>Hintergrund</summary>
+    <p>${q.background}</p>
+    <small>Stand 28.12.2026 · <a href="${q.source.replaceAll('&','&amp;')}" target="_blank" rel="noopener noreferrer">Quelle · ${host} ↗</a></small>
+  </details>`;
+}
+
 function question() {
   const q = questions[index];
   show(`<p class="eyebrow">These ${index+1} von ${questions.length} · ${q.topic}</p>
     <progress max="${questions.length}" value="${index+1}" aria-label="Fortschritt"></progress>
     <section class="sheet"><h1>${q.text}</h1>
+    ${background(q)}
     <label class="star"><input type="checkbox" id="star" ${stars.has(index)?'checked':''}> ★ Besonders wichtig · doppelt werten</label>
     <div class="choices">${[2,1,0,-1,-2].map(n=>`<button data-value="${n}" aria-pressed="${answers[index]===n}"><span aria-hidden="true">${['−−','−','○','+','++'][n+2]}</span>${labels[n+2]}</button>`).join('')}</div>
     <div class="actions"><button data-act="back">← ${editing?'Ergebnis':'Zurück'}</button>
@@ -80,6 +90,7 @@ function refresh() {
   root.querySelector('#status').textContent = '';
   root.querySelector('#review').innerHTML = questions.map((q,i) => filter && filter!==q.topic ? '' :
     `<details><summary>${i+1}. ${q.text} <b>${answers[i]==null?'Übersprungen':labels[answers[i]+2]}${stars.has(i)&&answers[i]!=null?' ★':''}</b></summary>
+    ${background(q)}
     <button data-edit="${i}">Antwort ändern</button>
     ${q.positions.map((p,j)=>`<p><strong>${parties[j].name}</strong> · ${p ?
       (p.value===2?'Dafür':'Dagegen')+' · '+p.note+' · <a target="_blank" rel="noopener noreferrer" href="'+p.link+'">Programm 2025'+(j===5?'':' · PDF S. '+p.location)+'</a>' :
