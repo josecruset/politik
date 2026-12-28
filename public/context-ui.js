@@ -14,7 +14,20 @@ function button(label, pressed, color, action) {
   if (color) { const i = node('i', undefined, 'swatch'); i.style.background = color; b.prepend(i); }
   b.addEventListener('click', action); return b;
 }
+function showCompassLink(visible) {
+  const nav = document.querySelector('.section-links');
+  if (!nav) return;
+  let link = nav.querySelector('a[href="/parteienkompass"]');
+  if (!link && visible) {
+    link = node('a', language === 'es' ? 'Afinidad (DE)' : 'Parteienkompass');
+    link.href = '/parteienkompass';
+    link.hreflang = 'de';
+    nav.append(link);
+  }
+  if (link) link.hidden = !visible;
+}
 export function clearContext() {
+  showCompassLink(false);
   controller?.abort(); context = null; poll = null;
   for (const id of ['hemicycle', 'seat-parties', 'seat-exceptions', 'seat-sources', 'topic-ranking', 'topic-toggles', 'topic-chart', 'event-list', 'event-detail']) $(id).replaceChildren();
   $('event-track').hidden = true; $('seat-basis').textContent = t('Warte auf Umfragedaten …'); $('seat-warning').textContent = '';
@@ -23,6 +36,7 @@ export function clearContext() {
   $('topic-sources').replaceChildren(); $('topic-wave').replaceChildren(); $('event-count').textContent = ''; $('event-detail').hidden = true;
 }
 export async function loadContext(data, getTimeline) {
+  showCompassLink(data.country.id === "de");
   controller?.abort(); const current = new AbortController(); controller = current;
   const nextKey = `${data.country.id}:${data.region.id}`;
   if (nextKey !== key) { chosen.clear(); exceptions.clear(); topicSet.clear(); $('seat-mode').value = 'poll'; $('event-region').value = 'current'; key = nextKey; }
@@ -111,6 +125,12 @@ function renderTopics(initial = false) {
     compare.href = spanish ? '/comparador' : '/themenvergleich';
     compare.hreflang = spanish ? 'es' : 'de';
     $('topic-sources').append(compare);
+    if (s.id === 'fgw') {
+      const compass = node('a', language === 'es' ? 'Partidos y afinidad (en alemán)' : 'Parteienkompass starten');
+      compass.href = '/parteienkompass';
+      compass.hreflang = 'de';
+      $('topic-sources').append(' · ', compass);
+    }
   }
   $('topic-ranking').replaceChildren(...ranking.map(([label, v]) => {
     const li = node('li');

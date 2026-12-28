@@ -120,6 +120,10 @@ async function refreshTurnout() {
 }
 const files = { ...pollingBannerFiles, ...socialPreviewFiles, '/language.js': ['language.js', 'text/javascript'], '/messages-es.js': ['messages-es.js', 'text/javascript'], '/wahlabend-social-20261129.png': ['wahlabend-social-20261129.png', 'image/png'], '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend-provinzen.js': ['wahlabend-provinzen.js', 'text/javascript'], '/wahlabend-provinzen.json': ['wahlabend-provinzen.json', 'application/json'], '/wahlabend-overview.js': ['wahlabend-overview.js', 'text/javascript'], '/wahlabend-extras.js': ['wahlabend-extras.js', 'text/javascript'], '/wahlabend-streams.js': ['wahlabend-streams.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'] };
 for (const name of ['election-basis.js', 'election-shares.js']) files['/' + name] = [name, 'text/javascript'];
+for (const name of ['kompass', 'kompass-model', 'kompass-data']) {
+  files['/' + name + '.js'] = [name + '.js', 'text/javascript'];
+}
+files['/kompass.css'] = ['kompass.css', 'text/css'];
 files['/programs.css'] = ['programs.css', 'text/css'];
 const discoveryPaths = new Set(['/robots.txt', '/sitemap.xml', '/llms.txt']);
 const sitemapPaths = Object.keys(files).filter(path => files[path][1] === 'text/html' && (path === '/' || !path.endsWith('/')));
