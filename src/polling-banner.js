@@ -40,14 +40,18 @@ export function renderPollingBanner(language, onLanguageHost) {
   const { title, description, cta, query, flag, logoLabel, parties } = banners[language === 'es' ? 'es' : 'de'];
   const localeQuery = language === 'es' && !onLanguageHost ? 'lang=es&amp;' : '';
   const href = `/?${localeQuery}${query}#umfragen`;
-  const logos = parties.map(([id, name]) =>
-    `<li><img src="${assetPath}${id}.svg" alt="${name}" width="88" height="36"></li>`).join('\n        ');
+  const logos = parties.map(([id, name]) => {
+    const image = `<img src="${assetPath}${id}.svg" alt="${name}" width="88" height="36">`;
+    return language === 'es' ? `<li>${image}</li>`
+      : `<li><a href="/parteiprogramme?partei=${id}" aria-label="Wahlprogramm 2025 – ${name}">${image}</a></li>`;
+  }).join('\n        ');
 
   return `<section class="polling-banner" aria-labelledby="polling-banner-title">
     <div class="polling-banner-copy">
       <h2 id="polling-banner-title">${title}</h2>
       <p>${description}</p>
       <a class="polling-banner-cta" href="${href}">${cta}<span aria-hidden="true">↓</span></a>
+      ${language === 'es' ? '' : `<nav class="program-links" aria-label="Bundestagswahl 2025"><a href="/parteiprogramme">Parteiprogramme</a><a href="/themenvergleich">Themenvergleich</a></nav>`}
     </div>
     <div class="polling-banner-art">
       <img class="polling-banner-flag" src="${assetPath}${flag}" alt="" width="72" height="48">

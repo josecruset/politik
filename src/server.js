@@ -10,6 +10,7 @@ import { COUNTRIES, findArea, cacheName } from './countries.js';
 import { fetchSpainData, isoDate, parseSpain2026Result, SPAIN_POLICY, SPAIN_2026_ELECTION_DATE, SPAIN_2026_RESULTS_START, SPAIN_2026_RESULTS_URL, withSpainCampaignSnapshot } from './spain.js';
 import { fetchCataloniaData, CATALONIA_POLICY } from './catalonia.js';
 import { fetchBarcelonaData, BARCELONA_POLICY } from './barcelona.js';
+import { programPaths, renderPrograms } from './programs.js';
 import { contextFor } from './context.js';
 import { buildUSAData, USA_POLICY, USA_POLLS_URL } from './usa.js';
 import { fetchPolymarket, marketStatus, marketsResolved, MARKET_TTL } from './polymarket.js';
@@ -119,6 +120,7 @@ async function refreshTurnout() {
 }
 const files = { ...pollingBannerFiles, ...socialPreviewFiles, '/language.js': ['language.js', 'text/javascript'], '/messages-es.js': ['messages-es.js', 'text/javascript'], '/wahlabend-social-20261129.png': ['wahlabend-social-20261129.png', 'image/png'], '/markets-ui.js': ['markets-ui.js', 'text/javascript'], '/event-data.js': ['event-data.js', 'text/javascript'], '/context-ui.js': ['context-ui.js', 'text/javascript'], '/seat-model.js': ['seat-model.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/theme.js': ['theme.js', 'text/javascript'], '/chart-scale.js': ['chart-scale.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/wahlabend': ['wahlabend.html', 'text/html'], '/wahlabend/': ['wahlabend.html', 'text/html'], '/wahlabend.js': ['wahlabend.js', 'text/javascript'], '/wahlabend-provinzen.js': ['wahlabend-provinzen.js', 'text/javascript'], '/wahlabend-provinzen.json': ['wahlabend-provinzen.json', 'application/json'], '/wahlabend-overview.js': ['wahlabend-overview.js', 'text/javascript'], '/wahlabend-extras.js': ['wahlabend-extras.js', 'text/javascript'], '/wahlabend-streams.js': ['wahlabend-streams.js', 'text/javascript'], '/wahlabend.css': ['wahlabend.css', 'text/css'] };
 for (const name of ['election-basis.js', 'election-shares.js']) files['/' + name] = [name, 'text/javascript'];
+files['/programs.css'] = ['programs.css', 'text/css'];
 const discoveryPaths = new Set(['/robots.txt', '/sitemap.xml', '/llms.txt']);
 const sitemapPaths = Object.keys(files).filter(path => files[path][1] === 'text/html' && (path === '/' || !path.endsWith('/')));
 const llmsFiles = Object.fromEntries(await Promise.all(
@@ -134,7 +136,7 @@ function discoveryDocument(path, language) {
   };
   if (path === '/sitemap.xml') return {
     type: 'application/xml',
-    body: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPaths.map(page => `  <url><loc>${origin}${page}</loc></url>`).join('\n')}\n</urlset>\n`,
+    body: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${(language === 'de' ? sitemapPaths.concat(programPaths) : sitemapPaths).map(page => `  <url><loc>${origin}${page}</loc></url>`).join('\n')}\n</urlset>\n`,
   };
   return { type: 'text/plain', body: llmsFiles[language] };
 }
@@ -147,7 +149,7 @@ const server = createServer(async (request, response) => {
   const defaultPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'";
   const framePolicy = path === '/wahlabend' || path === '/wahlabend/' ? '; frame-src https://generales29n.com https://www.youtube-nocookie.com' : '';
   response.setHeader('Content-Security-Policy', defaultPolicy + framePolicy);
-  const htmlPage = files[path]?.[1] === 'text/html';
+  const htmlPage = programPaths.includes(path) || files[path]?.[1] === 'text/html';
   const discovery = discoveryPaths.has(path);
   if (!onLanguageHost || (!htmlPage && !discovery)) response.setHeader('X-Robots-Tag', 'noindex, nofollow');
   try {
@@ -156,6 +158,12 @@ const server = createServer(async (request, response) => {
     if (redirect && (htmlPage || discovery)) {
       response.writeHead(301, { Location: redirect.href });
       return response.end();
+    }
+    if (programPaths.includes(path)) {
+      response.setHeader('Content-Type', 'text/html; charset=utf-8');
+      response.setHeader('Content-Language', 'de');
+      response.setHeader('Cache-Control', 'no-cache');
+      return response.end(request.method === 'HEAD' ? undefined : renderPrograms(url));
     }
     if (discovery) {
       const { type, body } = discoveryDocument(path, language);

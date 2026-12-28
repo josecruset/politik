@@ -102,7 +102,23 @@ function renderTopics(initial = false) {
   $('topic-question').textContent = t('Fragewortlaut: „') + t(s.question) + (language === 'es' ? '»' : '“'); $('topic-method').textContent = `${t(s.population)}. ${t(s.measurement)}`;
   $('topic-fieldwork').textContent = msg`Datierung: ${t(s.dateBasis)}. Feldzeit: ${observation.fieldwork ? date(observation.fieldwork.start) + ' – ' + date(observation.fieldwork.end) : t('in der Langzeitdatei nicht angegeben; Quellendatum ') + date(observation.date)}.`;
   links($('topic-sources'), [{ title: t('Originalergebnisse der Erhebung'), url: observation.url }, { title: t('Frage und Methodik'), url: s.questionUrl }]);
-  $('topic-ranking').replaceChildren(...ranking.map(([label, v]) => { const li = node('li'); li.append(node('span', t(label)), node('strong', percent(v))); return li; }));
+  if (s.id === 'fgw') {
+    const compare = node('a', language === 'es' ? 'Comparar programas de 2025 (en alemán)' : 'Wahlprogramme 2025 nach Themen vergleichen');
+    compare.href = '/themenvergleich';
+    compare.hreflang = 'de';
+    $('topic-sources').append(compare);
+  }
+  $('topic-ranking').replaceChildren(...ranking.map(([label, v]) => {
+    const li = node('li');
+    const title = node(s.id === 'fgw' ? 'a' : 'span', t(label));
+    if (s.id === 'fgw') {
+      title.href = '/themenvergleich?thema=' + encodeURIComponent(label);
+      title.hreflang = 'de';
+      title.title = language === 'es' ? 'Comparar programas de 2025 (en alemán)' : 'Wahlprogramme 2025 vergleichen';
+    }
+    li.append(title, node('strong', percent(v)));
+    return li;
+  }));
   $('topic-updated').textContent = msg`Daten geprüft/importiert: ${date(context.topics.checkedAt)}. ${t(context.topics.updatePolicy)} Importiert: ${observations.length} Erhebungen. Frühere oder weitere Erhebungen können ergänzt werden.`;
   $('topic-toggles').replaceChildren(...s.topics.map((label, i) => button(t(label), topicSet.has(label), palette[i % palette.length], () => { topicSet.has(label) ? topicSet.delete(label) : topicSet.add(label); renderTopics(); })));
   drawTopics();

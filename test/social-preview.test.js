@@ -98,6 +98,17 @@ test('social crawlers receive share metadata and a public full-size PNG without 
       assert.match(html, /id="wahlbeteiligung"/);
     }
   }
+  for (const [path, heading] of [
+    ['/parteiprogramme?partei=csu', 'Christlich-Soziale Union in Bayern'],
+    ['/themenvergleich?thema=Kosten%2FL%C3%B6hne%2FPreise', 'Kosten/Löhne/Preise'],
+  ]) {
+    const page = await requestAs(germanHost, path);
+    assert.equal(page.status, 200);
+    assert.equal(page.headers['content-language'], 'de');
+    assert.ok(page.body.includes(`<h2>${heading}</h2>`));
+    assert.equal((await requestAs(germanHost, path, 'HEAD')).body, '');
+  }
+  assert.match((await requestAs(germanHost, '/programs.css')).headers['content-type'], /^text\/css/);
   const views = [
     { host: germanHost, language: 'de', other: spanishHost, target: 'Español', title: 'Deutschland im Umfragevergleich' },
     { host: spanishHost, language: 'es', other: germanHost, target: 'Deutsch', title: 'España en las encuestas' },
@@ -128,7 +139,8 @@ test('social crawlers receive share metadata and a public full-size PNG without 
     assert.equal(sitemap.status, 200);
     assert.match(sitemap.headers['content-type'], /^application\/xml/);
     const locations = [...sitemap.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, location]) => location);
-    assert.deepEqual(locations, [`https://${host}/`, `https://${host}/wahlabend`]);
+    assert.deepEqual(locations, [`https://${host}/`, `https://${host}/wahlabend`,
+      ...(language === 'de' ? [`https://${host}/parteiprogramme`, `https://${host}/themenvergleich`] : [])]);
     const llms = await requestAs(host, '/llms.txt');
     assert.equal(llms.status, 200);
     assert.match(llms.headers['content-type'], /^text\/plain/);

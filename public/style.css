@@ -261,3 +261,10 @@ html[lang=es] .polling-banner {
   .polling-banner-art { justify-self: center; width: min(100%, 400px); gap: 12px; }
   .polling-banner-flag { width: 56px; }
 }
+
+.polling-banner-logos li:has(a) { padding: 0; }
+.polling-banner-logos a { display: grid; place-items: center; width: 100%; height: 100%; padding: clamp(4px, .75vw, 10px); border-radius: inherit; }
+.polling-banner-logos a:hover, .polling-banner-logos a:focus-visible { outline: 3px solid #ffda85; outline-offset: 2px; }
+.program-links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; }
+.program-links a { color: inherit; font-size: 14px; font-weight: 600; text-underline-offset: 4px; }
+.topic-ranking a { color: var(--link); text-underline-offset: 3px; }
