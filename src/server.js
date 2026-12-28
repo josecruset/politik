@@ -136,7 +136,7 @@ function discoveryDocument(path, language) {
   };
   if (path === '/sitemap.xml') return {
     type: 'application/xml',
-    body: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${(language === 'de' ? sitemapPaths.concat(programPaths) : sitemapPaths).map(page => `  <url><loc>${origin}${page}</loc></url>`).join('\n')}\n</urlset>\n`,
+    body: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPaths.concat(programPaths[language]).map(page => `  <url><loc>${origin}${page}</loc></url>`).join('\n')}\n</urlset>\n`,
   };
   return { type: 'text/plain', body: llmsFiles[language] };
 }
@@ -149,7 +149,8 @@ const server = createServer(async (request, response) => {
   const defaultPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'";
   const framePolicy = path === '/wahlabend' || path === '/wahlabend/' ? '; frame-src https://generales29n.com https://www.youtube-nocookie.com' : '';
   response.setHeader('Content-Security-Policy', defaultPolicy + framePolicy);
-  const htmlPage = programPaths.includes(path) || files[path]?.[1] === 'text/html';
+  const programLanguage = Object.keys(programPaths).find(code => programPaths[code].includes(path));
+  const htmlPage = programLanguage || files[path]?.[1] === 'text/html';
   const discovery = discoveryPaths.has(path);
   if (!onLanguageHost || (!htmlPage && !discovery)) response.setHeader('X-Robots-Tag', 'noindex, nofollow');
   try {
@@ -159,9 +160,9 @@ const server = createServer(async (request, response) => {
       response.writeHead(301, { Location: redirect.href });
       return response.end();
     }
-    if (programPaths.includes(path)) {
+    if (programLanguage) {
       response.setHeader('Content-Type', 'text/html; charset=utf-8');
-      response.setHeader('Content-Language', 'de');
+      response.setHeader('Content-Language', programLanguage);
       response.setHeader('Cache-Control', 'no-cache');
       return response.end(request.method === 'HEAD' ? undefined : renderPrograms(url));
     }

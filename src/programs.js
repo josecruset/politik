@@ -1,7 +1,9 @@
 import { programs } from './content/programs.js';
 import { topics } from './context.js';
 
-export const programPaths = ['/parteiprogramme', '/themenvergleich'];
+import { spanishView } from './spanish-programs.js';
+
+export const programPaths = { de: ['/parteiprogramme', '/themenvergleich'], es: ['/programas', '/comparador'] };
 const parties = Object.entries(programs);
 const issues = topics.series.find(s => s.id === 'fgw').topics;
 const profile = id => '/parteiprogramme?partei=' + id;
@@ -51,7 +53,7 @@ function issueView(issue) {
   </div>`;
 }
 
-export function renderPrograms(url) {
+function germanView(url) {
   const byParty = url.pathname === '/parteiprogramme';
   const id = url.searchParams.get('partei');
   const issue = url.searchParams.get('thema');
@@ -59,18 +61,10 @@ export function renderPrograms(url) {
   const key = byParty ? (Object.hasOwn(programs, id) ? id : 'cdu') : (issues.includes(issue) ? issue : 'Wirtschaftslage');
   const title = byParty ? 'Parteiprogramme' : 'Parteien im Themenvergleich';
   const canonical = byParty ? profile(key) : compare(key);
-  return `<!doctype html>
-<html lang="de"><head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${byParty ? programs[key].label : key} · ${title} 2025 | Politik</title>
-  <link rel="canonical" href="https://politik.cruset.com${canonical}">
-  <script src="/theme.js"></script><link rel="icon" href="/favicon.svg">
-  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/programs.css">
-</head><body><main class="programs">
-  <header class="page-header"><a class="brand" href="/"><span class="brand-icon" aria-hidden="true">▥</span> POLITIK<span class="brand-dot">.</span></a>
-    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dark Mode" aria-pressed="false"><span class="theme-moon">☾</span><span class="theme-sun">☀</span></button>
-  </header>
-  <nav class="sections" aria-label="Deutschland">
+  return {
+    lang: 'de', title: `${byParty ? programs[key].label : key} · ${title} 2025 | Politik`,
+    canonical: 'https://politik.cruset.com' + canonical,
+    body: `  <nav class="sections" aria-label="Deutschland">
     <a href="/?country=de&amp;region=bundestag#themen">← Politbarometer</a>
     <a href="/parteiprogramme" ${byParty ? 'aria-current="page"' : ''}>Parteiprogramme</a>
     <a href="/themenvergleich" ${byParty ? '' : 'aria-current="page"'}>Themenvergleich</a>
@@ -79,6 +73,23 @@ export function renderPrograms(url) {
   <h1>${title}</h1>
   <p class="muted">Redaktionelle Zusammenfassungen der Wahlprogramme zur Wahl am 23. Februar 2025. Die Vorschläge zeigen den damaligen Stand unabhängig von späteren Beschlüssen und Umfragen.</p>
   ${byParty ? partyView(key) : issueView(key)}
-  <footer>Die Auswahl orientiert sich an den acht Parteien auf der Startseite. Die Finanzierungsangaben geben die Ansätze der Parteien wieder. Eine vollständige Gegenrechnung der Kosten und Einnahmen liegt diesem Vergleich nicht zugrunde.</footer>
+  <footer>Die Auswahl orientiert sich an den acht Parteien auf der Startseite. Die Finanzierungsangaben geben die Ansätze der Parteien wieder. Eine vollständige Gegenrechnung der Kosten und Einnahmen liegt diesem Vergleich nicht zugrunde.</footer>`,
+  };
+}
+
+export function renderPrograms(url) {
+  const { lang, title, canonical, body } = programPaths.es.includes(url.pathname) ? spanishView(url) : germanView(url);
+  return `<!doctype html>
+<html lang="${lang}"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${title}</title>
+  <link rel="canonical" href="${canonical}">
+  <script src="/theme.js"></script><link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/programs.css">
+</head><body><main class="programs">
+  <header class="page-header"><a class="brand" href="/"><span class="brand-icon" aria-hidden="true">▥</span> ${lang === 'es' ? 'POLÍTICA' : 'POLITIK'}<span class="brand-dot">.</span></a>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="${lang === 'es' ? 'Modo oscuro' : 'Dark Mode'}" aria-pressed="false"><span class="theme-moon">☾</span><span class="theme-sun">☀</span></button>
+  </header>
+${body}
 </main></body></html>`;
 }

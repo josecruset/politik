@@ -102,19 +102,24 @@ function renderTopics(initial = false) {
   $('topic-question').textContent = t('Fragewortlaut: „') + t(s.question) + (language === 'es' ? '»' : '“'); $('topic-method').textContent = `${t(s.population)}. ${t(s.measurement)}`;
   $('topic-fieldwork').textContent = msg`Datierung: ${t(s.dateBasis)}. Feldzeit: ${observation.fieldwork ? date(observation.fieldwork.start) + ' – ' + date(observation.fieldwork.end) : t('in der Langzeitdatei nicht angegeben; Quellendatum ') + date(observation.date)}.`;
   links($('topic-sources'), [{ title: t('Originalergebnisse der Erhebung'), url: observation.url }, { title: t('Frage und Methodik'), url: s.questionUrl }]);
-  if (s.id === 'fgw') {
-    const compare = node('a', language === 'es' ? 'Comparar programas de 2025 (en alemán)' : 'Wahlprogramme 2025 nach Themen vergleichen');
-    compare.href = '/themenvergleich';
-    compare.hreflang = 'de';
+  const spanish = s.id === 'cis';
+  const comparisonLabel = spanish
+    ? (language === 'es' ? 'Comparar programas de 2026 por tema' : 'Wahlprogramme 2026 vergleichen (Spanisch)')
+    : (language === 'es' ? 'Comparar programas de 2025 (en alemán)' : 'Wahlprogramme 2025 nach Themen vergleichen');
+  if (s.id === 'fgw' || spanish) {
+    const compare = node('a', comparisonLabel);
+    compare.href = spanish ? '/comparador' : '/themenvergleich';
+    compare.hreflang = spanish ? 'es' : 'de';
     $('topic-sources').append(compare);
   }
   $('topic-ranking').replaceChildren(...ranking.map(([label, v]) => {
     const li = node('li');
-    const title = node(s.id === 'fgw' ? 'a' : 'span', t(label));
-    if (s.id === 'fgw') {
-      title.href = '/themenvergleich?thema=' + encodeURIComponent(label);
-      title.hreflang = 'de';
-      title.title = language === 'es' ? 'Comparar programas de 2025 (en alemán)' : 'Wahlprogramme 2025 vergleichen';
+    const href = s.id === 'fgw' ? '/themenvergleich?thema=' + encodeURIComponent(label) : context.topics.comparisonLinks?.[label];
+    const title = node(href ? 'a' : 'span', t(label));
+    if (href) {
+      title.href = href;
+      title.hreflang = spanish ? 'es' : 'de';
+      title.title = comparisonLabel;
     }
     li.append(title, node('strong', percent(v)));
     return li;

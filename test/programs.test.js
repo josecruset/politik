@@ -41,3 +41,45 @@ test('each FGW topic shows the same proposals as the profiles and labels gaps', 
   assert.doesNotMatch(page('/themenvergleich?thema=%3Cscript%3E'), /<script>/);
   assert.equal(page('/parteiprogramme?partei=constructor'), page('/parteiprogramme'));
 });
+
+import { spanishPrograms, spanishIssues, cisLinks } from '../src/content/programs-es.js';
+import { contextFor } from '../src/context.js';
+
+test('Spanish profiles link the seven banner parties to the 29N candidacies', () => {
+  const banner = renderPollingBanner('es', true);
+  assert.equal(Object.keys(spanishPrograms).length, 7);
+  for (const [id, party] of Object.entries(spanishPrograms)) {
+    const path = '/programas?partido=' + id;
+    assert.ok(banner.includes(`href="${path}"`));
+    const html = page(path);
+    for (const text of [party.name, party.vision, party.finance, party.values, party.priorities]) assert.ok(html.includes(text));
+    assert.deepEqual(Object.keys(party.positions), Object.keys(spanishIssues));
+    assert.ok(html.includes('programa-29n-' + (id === 'sumar' ? 'frente-amplio' : id) + '.pdf'));
+  }
+  assert.equal(page('/programas?partido=constructor'), page('/programas'));
+  assert.equal(page('/comparador?tema=__proto__'), page('/comparador'));
+});
+
+test('Spanish comparisons match national CIS labels and cite the same PDF pages as profiles', () => {
+  const national = contextFor('es', 'congreso', 'es').topics;
+  assert.deepEqual(national.comparisonLinks, cisLinks);
+  assert.equal(contextFor('es', 'katalonien').topics.comparisonLinks, undefined);
+  for (const label of Object.keys(cisLinks)) assert.ok(national.series[0].topics.includes(label), label);
+  const ranking = Object.entries(national.series[0].observations.at(-1).values).sort((a,b) => b[1] - a[1]);
+  for (const [label] of ranking.slice(0,15)) assert.ok(cisLinks[label], label);
+  for (const [key, [title]] of Object.entries(spanishIssues)) {
+    const path = '/comparador?tema=' + key;
+    assert.ok(Object.values(cisLinks).includes(path));
+    const html = page(path);
+    assert.ok(html.includes(`<h2>${title}</h2>`));
+    assert.equal(html.match(/class="policy"/g).length, 7);
+    for (const [id, party] of Object.entries(spanishPrograms)) {
+      const profile = page('/programas?partido=' + id);
+      assert.ok(profile.includes(path));
+      const entry = party.positions[key];
+      for (const value of entry ? [entry[1], '.pdf#page=' + entry[0]] : ['No se ha identificado']) {
+        assert.ok(html.includes(value) && profile.includes(value));
+      }
+    }
+  }
+});

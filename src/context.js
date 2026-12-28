@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { cisLinks } from './content/programs-es.js';
 import { seatRule } from './seat-rules.js';
 import { actualSeatsFor } from './actual-seats.js';
 import { COUNTRIES } from './countries.js';
@@ -26,5 +27,5 @@ validateTopics(topics); validateEvents(events);
 export function contextFor(country, region, language = 'de') {
   const matchingEvents = events.filter(e => e.country === country || e.country === 'all');
   const localizedEvents = language === 'es' ? matchingEvents.map(event => ({ ...event, ...spanishEvents[event.id] })) : matchingEvents;
-  return { rule: seatRule(country, region), actualSeats: actualSeatsFor(country, region), events: localizedEvents, topics: { ...topics, series: topics.series.filter(s => s.country === country && (s.region === region || country === 'de' && s.region === 'bundestag')), scopeNote: country === 'de' && region !== 'bundestag' ? 'Bundesweite Themenumfrage als Kontext. Für dieses Bundesland ist keine eigene Themenreihe angebunden.' : '' } };
+  return { rule: seatRule(country, region), actualSeats: actualSeatsFor(country, region), events: localizedEvents, topics: { ...topics, comparisonLinks: country === 'es' && region === 'congreso' ? cisLinks : undefined, series: topics.series.filter(s => s.country === country && (s.region === region || country === 'de' && s.region === 'bundestag')), scopeNote: country === 'de' && region !== 'bundestag' ? 'Bundesweite Themenumfrage als Kontext. Für dieses Bundesland ist keine eigene Themenreihe angebunden.' : '' } };
 }

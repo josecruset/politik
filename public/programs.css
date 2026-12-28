@@ -42,3 +42,10 @@
   .policy { grid-template-columns: 1fr; gap: 10px; }
   .programs .sections a:first-child { width: 100%; }
 }
+
+@media (min-width: 821px) {
+  :lang(es).programs .program-logos { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+.program-logos small { color: #233e38; font-size: 11px; line-height: 1.15; text-align: center; }
+.program-logos a { grid-template-columns: minmax(0, 1fr); }
+.program-logos small, .comparison nav a { overflow-wrap: anywhere; }
