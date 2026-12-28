@@ -4,7 +4,7 @@ import { topics } from './context.js';
 import { usView } from './us-programs.js';
 import { spanishView } from './spanish-programs.js';
 
-export const programPaths = { de: ['/parteiprogramme', '/themenvergleich'], es: ['/programas', '/comparador'], en: ['/us/platforms', '/us/issues'] };
+export const programPaths = { de: ['/parteiprogramme', '/themenvergleich', '/parteienkompass'], es: ['/programas', '/comparador'], en: ['/us/platforms', '/us/issues'] };
 const parties = Object.entries(programs);
 const issues = topics.series.find(s => s.id === 'fgw').topics;
 const profile = id => '/parteiprogramme?partei=' + id;
@@ -55,6 +55,18 @@ function issueView(issue) {
 }
 
 function germanView(url) {
+  if (url.pathname === '/parteienkompass') return {
+    lang: 'de', title: 'Parteienkompass · Deutschland',
+    canonical: 'https://politik.cruset.com/parteienkompass',
+    body: `<nav class="sections" aria-label="Deutschland">
+      <a href="/?country=de&amp;region=bundestag#themen">← Politbarometer</a>
+      <a href="/parteiprogramme">Parteiprogramme</a>
+      <a href="/themenvergleich">Themenvergleich</a>
+      <a href="/parteienkompass" aria-current="page">Parteienkompass</a>
+    </nav>
+    <div id="kompass"><h1>Parteienkompass</h1><p>Für den Vergleich im Browser benötigst Du JavaScript.</p></div>
+    <script type="module" src="/kompass.js"></script>`,
+  };
   const byParty = url.pathname === '/parteiprogramme';
   const id = url.searchParams.get('partei');
   const issue = url.searchParams.get('thema');
@@ -69,6 +81,7 @@ function germanView(url) {
     <a href="/?country=de&amp;region=bundestag#themen">← Politbarometer</a>
     <a href="/parteiprogramme" ${byParty ? 'aria-current="page"' : ''}>Parteiprogramme</a>
     <a href="/themenvergleich" ${byParty ? '' : 'aria-current="page"'}>Themenvergleich</a>
+    <a href="/parteienkompass">Parteienkompass</a>
   </nav>
   <p class="eyebrow">Deutschland · Bundestagswahl 2025</p>
   <h1>${title}</h1>
@@ -88,6 +101,7 @@ export function renderPrograms(url) {
   <link rel="canonical" href="${canonical}">
   <script src="/theme.js"></script><link rel="icon" href="/favicon.svg">
   <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/programs.css">
+${url.pathname === '/parteienkompass' ? '<link rel="stylesheet" href="/kompass.css">' : ''}
 </head><body><main class="programs">
   <header class="page-header"><a class="brand" href="/"><span class="brand-icon" aria-hidden="true">▥</span> ${lang === 'es' ? 'POLÍTICA' : 'POLITIK'}<span class="brand-dot">.</span></a>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-label="${lang === 'es' ? 'Modo oscuro' : 'Dark Mode'}" aria-pressed="false"><span class="theme-moon">☾</span><span class="theme-sun">☀</span></button>

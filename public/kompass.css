@@ -1,0 +1,36 @@
+#kompass { max-width: 760px; margin: auto; padding: 0 0 40px; }
+#kompass .sheet { padding: clamp(16px,4vw,36px); border: 1px solid var(--border); border-radius: 18px; background: var(--surface); margin: 20px 0; }
+#kompass h1:focus { outline: none; }
+#kompass .sheet h1 { font-size: clamp(22px,3vw,32px); text-wrap: pretty; }
+#kompass .lead { font-size: 1.22rem; }
+#kompass .facts, #kompass .actions, #kompass .weight { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+#kompass .facts { border-bottom: 1px solid var(--border); padding-bottom: 18px; }
+#kompass .facts b { display: block; font-size: 2rem; line-height: 1.1; color: var(--link); }
+#kompass button, #kompass select { max-width: 100%; background: var(--surface); color: var(--text); padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; font: inherit; font-weight: 600; min-height: 46px; }
+#kompass button:hover, #kompass [aria-pressed=true] { border-color: var(--accent); background: color-mix(in srgb,var(--accent) 12%,var(--surface)); }
+#kompass .primary { width: 100%; background: #226248; color: #fff; padding: 15px; }
+#kompass .primary:hover { background: #194733; }
+#kompass .weight { margin-bottom: 16px; }
+#kompass .star { display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 16px 0; font-size: .92rem; }
+#kompass input { width: 19px; height: 19px; accent-color: var(--accent); }
+#kompass .choices { display: grid; gap: 8px; }
+#kompass .choices button { display: flex; gap: 14px; align-items: center; text-align: left; }
+#kompass .choices span { width: 32px; text-align: center; font-weight: 800; color: var(--link); }
+#kompass .choices [data-value^="-"] span { color: #b96132; }
+#kompass .actions { margin-top: 20px; font-size: .92rem; }
+#kompass progress { width: 100%; height: 10px; display: block; accent-color: var(--accent); border: 0; border-radius: 8px; overflow: hidden; background: var(--border); }
+#kompass progress::-webkit-progress-bar { background: var(--border); }
+#kompass progress::-webkit-progress-value { background: var(--accent); }
+#kompass .bar { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin: 18px 0; font-variant-numeric: tabular-nums; }
+#kompass .bar progress { grid-column: 1 / -1; }
+#kompass details { border-top: 1px solid var(--border); padding: 14px 0; }
+#kompass summary { cursor: pointer; }
+#kompass summary b { display: block; color: var(--link); }
+#kompass details button { margin-top: 10px; }
+#kompass #status { white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  #kompass .weight select { width: 100%; }
+  #kompass .facts { font-size: .84rem; }
+  #kompass .actions button { padding: 8px; }
+  .programs .sections { gap: 6px 14px; }
+}
