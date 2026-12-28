@@ -15,14 +15,14 @@ function show(html) {
   if (root.getBoundingClientRect().top < 0) root.scrollIntoView();
 }
 function weightControl() {
-  return `<label class="weight">Mitbestimmung im Parteienvergleich
-    <select id="weight">${['Nicht werten','Einfach','Doppelt','Dreifach'].map((s,i) =>
+  return `<label class="weight">Wie wichtig ist Dir direkte Demokratie bei der Parteienwahl?
+    <select id="weight">${['Unwichtig','Normal wichtig','Sehr wichtig','Besonders wichtig'].map((s,i) =>
       `<option value="${i}" ${factor===i?'selected':''}>${s}</option>`).join('')}</select></label>`;
 }
 const method = `<details><summary>Wie wird gerechnet?</summary>
   <p>Wir vergleichen Deine Antworten mit den Bundestagswahlprogrammen vom Februar 2025. CDU und CSU haben ein gemeinsames Programm. Die Einordnung ist redaktionell. Spätere Beschlüsse und Abstimmungen im Bundestag sind nicht enthalten.</p>
   <p>Eindeutige Zustimmung und Ablehnung bilden die Enden der Skala. Jeder Schritt Abstand kostet 25 Prozentpunkte. Neutral ergibt bei beiden Positionen 50 %. Übersprungene Thesen und fehlende Belege zählen nicht.</p>
-  <p>Der gewichtete Durchschnitt ergibt die Übereinstimmung. Ein Stern verdoppelt das Gewicht einer These. Das Gewicht für Mitbestimmung multipliziert diesen Wert. Je nach Partei können unterschiedliche Thesen einfließen. Wenige Belege schränken den Vergleich ein.</p>
+  <p>Der gewichtete Durchschnitt ergibt die Übereinstimmung. Ein Stern verdoppelt das Gewicht einer These. Bei den zehn Thesen zur direkten Demokratie gilt zusätzlich ein Faktor von 0 (unwichtig), 1 (normal wichtig), 2 (sehr wichtig) oder 3 (besonders wichtig). Je nach Partei können unterschiedliche Thesen einfließen. Wenige Belege schränken den Vergleich ein.</p>
   <p>Das persönliche Profil misst separat Deine Zustimmung zu den zehn Vorschlägen zur Mitbestimmung. Jede beantwortete These zählt gleich, von 0 bis 100 % in Schritten von 25. Das ist kein Maß für Deine Zustimmung zur Demokratie insgesamt.</p></details>`;
 
 function start() {
