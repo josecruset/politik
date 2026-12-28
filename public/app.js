@@ -124,29 +124,39 @@ function render(firstDate = null, latest = false, animate = false) {
   }
   curveLayer = element('g', { id: 'curves' }); chart.append(curveLayer);
   const baseY = value => height - 41 - value / 100 * (height - 55);
+  const state = Boolean(data.stateObservations);
   const observationDates = new Set(data.observationDates || []);
   for (const party of data.parties.filter(p => active.has(p.id))) {
-    let path = '', points = [], lastTime = -Infinity;
-    for (const point of data.points) {
+    let path = '', dashedPath = '', previous, points = [], lastTime = -Infinity;
+    for (const point of data.stateObservations ?? data.points) {
       const v = point.values[party.id];
       if (!v) continue;
-      const time = Date.parse(point.date), connected = time - lastTime === DAY;
+      const time = Date.parse(point.date), connected = state ? Boolean(previous) : time - lastTime === DAY;
       if (!connected) { points = []; curves.push(points); }
       points.push({ time, value: v.value });
-      path += `${connected ? 'L' : 'M'}${x(point.date).toFixed(2)},${baseY(v.value).toFixed(2)}`;
+      const position = `${x(point.date).toFixed(2)},${baseY(v.value).toFixed(2)}`;
+      if (state && previous && time - lastTime > 30 * DAY) {
+        dashedPath += `M${previous}L${position}`;
+        path += `M${position}`;
+      } else path += (connected ? 'L' : 'M') + position;
+      previous = position;
       lastTime = time;
-      const observation = observationDates.has(point.date);
+      const observation = state || observationDates.has(point.date);
       if (observation || !connected) {
         const dot = element('circle', { cx: x(point.date), cy: y(v.value), r: observation ? 2.8 : 1.4, fill: party.color, ...(observation ? { 'data-observation': point.date } : {}), 'data-party': party.id, 'pointer-events': 'none' });
         chart.append(dot); dots.push({ element: dot, value: v.value });
         markers.push({ time: new Date(point.date).getTime(), value: v.value });
       }
     }
-    // A subtle outline makes the source's bright yellow FDP line readable.
-    if (party.id === 'fdp') curveLayer.append(element('path', { d: path, fill: 'none', stroke: '#b0a545', 'stroke-width': 3.3, opacity: .6, 'vector-effect': 'non-scaling-stroke' }));
-    if (['union', 'bsw', 'es-pce', 'cat-alianca', 'cat-comuns', 'cat-valents', 'cat-pdecat', 'bcn-alianca', 'bcn-comu', 'bcn-canvi', 'bcn-pdecat'].includes(party.id)) curveLayer.append(element('path', { d: path, class: 'dark-line-outline', fill: 'none', stroke: '#dce6e1', 'stroke-width': 3.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', opacity: .4, 'vector-effect': 'non-scaling-stroke' }));
-    const line = element('path', { d: path, fill: 'none', stroke: party.color, 'stroke-width': 2.4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'data-line': party.id, 'vector-effect': 'non-scaling-stroke', ...(party.kind === 'response-group' ? { 'stroke-dasharray': '6 4' } : {}) });
-    line.append(element('title', {}, party.label)); curveLayer.append(line);
+    for (const [d, dashed] of [[path, party.kind === 'response-group'], [dashedPath, true]]) {
+      if (!d) continue;
+      const dash = dashed ? { 'stroke-dasharray': '6 4' } : {};
+      // A subtle outline makes the source's bright yellow FDP line readable.
+      if (party.id === 'fdp') curveLayer.append(element('path', { d, ...dash, fill: 'none', stroke: '#b0a545', 'stroke-width': 3.3, opacity: .6, 'vector-effect': 'non-scaling-stroke' }));
+      if (['union', 'bsw', 'es-pce', 'cat-alianca', 'cat-comuns', 'cat-valents', 'cat-pdecat', 'bcn-alianca', 'bcn-comu', 'bcn-canvi', 'bcn-pdecat'].includes(party.id)) curveLayer.append(element('path', { d, ...dash, class: 'dark-line-outline', fill: 'none', stroke: '#dce6e1', 'stroke-width': 3.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', opacity: .4, 'vector-effect': 'non-scaling-stroke' }));
+      const line = element('path', { d, ...dash, fill: 'none', stroke: party.color, 'stroke-width': 2.4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'data-line': party.id, 'vector-effect': 'non-scaling-stroke' });
+      line.append(element('title', {}, party.label)); curveLayer.append(line);
+    }
   }
   for (const series of data.approval.filter(s => active.has(s.id))) {
     let points = [], lastTime = -Infinity;
@@ -232,7 +242,7 @@ function renderTable() {
   const month = $('table-month').value;
   const series = [...data.parties, ...data.approval].filter(p => active.has(p.id));
   const days = new Map();
-  for (const point of data.points.filter(point => point.date.startsWith(month))) days.set(point.date, { ...point.values });
+  for (const point of (data.stateObservations ?? data.points).filter(point => point.date.startsWith(month))) days.set(point.date, { ...point.values });
   for (const line of data.approval.filter(p => active.has(p.id))) {
     for (const point of line.points.filter(point => point.date.startsWith(month) && point.value !== null)) {
       if (!days.has(point.date)) days.set(point.date, {});
@@ -240,7 +250,7 @@ function renderTable() {
     }
   }
   const table = document.createElement('table');
-  table.createCaption().textContent = t('7-Tage-Durchschnitt in Prozent und Anzahl der Umfragen (n). Ein Strich steht für einen fehlenden Wert.');
+  table.createCaption().textContent = data.stateObservations ? t('Tagesmittel in Prozent und Anzahl der Umfragen (n). Ein Strich steht für einen fehlenden Wert.') : t('7-Tage-Durchschnitt in Prozent und Anzahl der Umfragen (n). Ein Strich steht für einen fehlenden Wert.');
   const header = table.createTHead().insertRow();
   for (const label of [t('Datum'), ...series.map(p => p.label)]) {
     const cell = document.createElement('th'); cell.scope = 'col'; cell.textContent = label; header.append(cell);
@@ -340,8 +350,16 @@ function inspect(event) {
   // Only show the election tooltip over an actual, enlarged election marker.
   const target = event.target.closest?.('[data-election]');
   if (target) { const e = data.elections.find(e => e.date === target.dataset.election); showElection(e, position); return; }
-  const day = new Date(Math.round(time / DAY) * DAY).toISOString().slice(0, 10);
-  const point = data.points.find(p => p.date === day);
+  let day = new Date(Math.round(time / DAY) * DAY).toISOString().slice(0, 10);
+  // Snap within a few pixels of a poll, without inventing values between polls.
+  if (data.stateObservations) {
+    let distance = 7;
+    for (const p of data.stateObservations) {
+      const pixels = Math.abs(Date.parse(p.date) - time) / DAY * scale;
+      if (pixels < distance) { day = p.date; distance = pixels; }
+    }
+  }
+  const point = (data.stateObservations ?? data.points).find(p => p.date === day);
   const tooltip = tooltipTitle(dateLabel(day), position); let rows = 0;
   if (point) for (const p of data.parties.filter(p => active.has(p.id))) {
     const value = point.values[p.id];
@@ -427,7 +445,12 @@ async function load(initial = true) {
     $('source-credits').hidden = !data.sources?.length;
     $('data-note').textContent = pollDataNote(data.dataNote); $('data-note').hidden = !data.dataNote;
     $('measurement-note').textContent = pollMeasurement(data); $('measurement-note').hidden = !data.measurementNote;
-    $('axis-label').textContent = data.axisLabel ? msg`7-Tage-Durchschnitt · ${t(data.axisLabel)}` : t('7-Tage-Durchschnitt in %');
+    if (country === 'de' && region !== 'bundestag') {
+      $('subtitle').textContent = data.stateObservations
+        ? t('Punkte zeigen den Tagesdurchschnitt der Umfragen. Bei mehr als 30 Tagen Abstand ist die Linie gestrichelt.')
+        : t('Parteien und Zufriedenheit im gleitenden 7-Tage-Durchschnitt.');
+    }
+    $('axis-label').textContent = data.stateObservations ? t('Umfragewert in %') : data.axisLabel ? msg`7-Tage-Durchschnitt · ${t(data.axisLabel)}` : t('7-Tage-Durchschnitt in %');
     $('legend').setAttribute('aria-label', region === 'barcelona' ? t('Parteien und Antwortgruppen ein- und ausblenden') : t('Parteien ein- und ausblenden'));
     const latestParties = data.parties.filter(p => data.latestPoll?.values[p.id] > 0);
     const otherParties = data.parties.filter(p => !(data.latestPoll?.values[p.id] > 0));

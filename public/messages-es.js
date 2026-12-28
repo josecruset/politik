@@ -1,4 +1,7 @@
 export const messages = {
+  "Umfragewert in %": "Intención de voto en %",
+  "Punkte zeigen den Tagesdurchschnitt der Umfragen. Bei mehr als 30 Tagen Abstand ist die Linie gestrichelt.": "Los puntos muestran la media diaria de las encuestas. La línea es discontinua cuando pasan más de 30 días entre sondeos.",
+  "Tagesmittel in Prozent und Anzahl der Umfragen (n). Ein Strich steht für einen fehlenden Wert.": "Media diaria en porcentaje y número de encuestas (n). Un guion indica que falta el dato.",
   "Anteile an gültigen Stimmen": "Porcentajes sobre los votos válidos",
   "Leere Stimmzettel": "Votos en blanco",
   "Ungültige Stimmen": "Votos nulos",

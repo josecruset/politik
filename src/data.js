@@ -168,10 +168,15 @@ export function buildStateData(csv, region, today = Date.now()) {
   const polls = parsePolls(rows, today, parties, region);
   const latestPoll = polls.find(poll => poll.date === polls.at(-1)?.date);
   if (!latestPoll) throw new Error(`Keine verwertbaren Umfragen für ${region.label}`);
+  const ids = parties.map(p => p.id);
+  // Only combine polls from the same date for the chart. The seat model
+  // still uses the trailing seven-day series.
+  const stateObservations = Array.from(Map.groupBy(polls, p => p.date).values(),
+    daily => rollingAverage(daily, ids)[0]);
   return {
-    statePolicy: 1,
+    statePolicy: 1, stateObservations,
     fetchedAt: new Date().toISOString(), sourceUrl: `https://docs.google.com/spreadsheets/d/${SOURCE_ID}/htmlview#gid=${region.gid}`,
-    parties: parties.map(({ header, ...p }) => p), points: rollingAverage(polls, parties.map(p => p.id)),
+    parties: parties.map(({ header, ...p }) => p), points: rollingAverage(polls, ids),
     elections: parseElections(rows, today, parties, { ...region, state: true }),
     pollCount: polls.length, latestPollDate: iso(latestPoll.date),
     latestPoll: { date: iso(latestPoll.date), pollster: latestPoll.pollster, values: latestPoll.values },

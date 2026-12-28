@@ -38,6 +38,7 @@ export function pollWindow(data, months, from) {
   return {
     ...data, window, currentPoint, points: points.filter(p => contains(p.date)), elections: elections.filter(e => contains(e.date)),
     approval: approval.map(series => ({ ...series, points: series.points.filter(p => contains(p.date)) })),
+    ...(data.stateObservations ? { stateObservations: data.stateObservations.filter(p => contains(p.date)) } : {}),
     ...(observationDates ? { observationDates: observationDates.filter(contains) } : {}),
   };
 }

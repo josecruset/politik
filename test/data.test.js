@@ -180,3 +180,16 @@ test('election-night projections are omitted and empty election rows do not supp
   assert.equal(data.elections.length, 1);
   assert.equal(data.elections[0].values.union, 21);
 });
+
+test('state chart combines only same-day measurements and preserves the rolling seat basis', () => {
+  const data = buildStateData(csv([
+    ['Datum', 'Institut Pollster', '', '', 'CDU', 'AfD', 'Andere'],
+    ['01.01.2026', 'INSA', '', '', '20%', '25%'],
+    ['03.01.2026', 'Forsa', '', '', '24%', ''],
+    ['03.01.2026', 'INSA', '', '', '26%', '23%'],
+  ]), REGIONS.find(r => r.id === 'brandenburg'));
+  assert.deepEqual(data.stateObservations.map(p => p.date), ['2026-01-01', '2026-01-03']);
+  assert.deepEqual(data.stateObservations[1].values.union, { value: 25, count: 2 });
+  assert.deepEqual(data.stateObservations[1].values.afd, { value: 23, count: 1 });
+  assert.equal(data.points.at(-1).values.union.count, 3);
+});

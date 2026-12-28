@@ -223,7 +223,7 @@ const server = createServer(async (request, response) => {
       const entry = caches.get(region.id);
       const months = url.searchParams.get('months'), from = url.searchParams.get('from');
       if (months !== null && !['3', '12', '60'].includes(months) || from !== null && (months === null || isoDate(from) === null)) { response.writeHead(400); return response.end(JSON.stringify({ error: language === 'es' ? 'Periodo no válido' : 'Ungültiger Zeitraum' })); }
-      if (!entry.data || !entry.data.latestPoll || !Array.isArray(entry.data.pollsters) || Date.now() - new Date(entry.data.fetchedAt).getTime() > ttl) {
+      if (!entry.data || (entry.data.statePolicy && !entry.data.stateObservations) || !entry.data.latestPoll || !Array.isArray(entry.data.pollsters) || Date.now() - new Date(entry.data.fetchedAt).getTime() > ttl) {
         if (Date.now() - entry.lastAttempt > 60000 || entry.pending) {
           const pending = refresh(region);
           // Full-history clients retain the original refresh contract used by deployment checks.
